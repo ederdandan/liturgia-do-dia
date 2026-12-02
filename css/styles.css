@@ -402,7 +402,15 @@ body {
   [id^="leitura-"] { scroll-margin-top: 4rem; } /* abaixo das abas fixas no topo */
 }
 
-.cit { color: var(--cor-liturgica); font-weight: 600; white-space: nowrap; }
+/* Aba Catecismo: texto recortado com "Continuar lendo" (sem JS) e "Ver os outros" */
+.cic-recorte { max-height: 8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.cic-abrir:checked ~ .cic-recorte { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.cic-link { color: var(--cor-liturgica); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cic-continuar::after { content: 'Continuar lendo'; }
+figure:has(.cic-abrir:checked) .cic-continuar::after { content: 'Recolher'; }
+figure:has(.cic-abrir:focus-visible) .cic-continuar { outline: 2px solid var(--cor-liturgica); outline-offset: 2px; }
+.cic-mais > summary { color: var(--cor-liturgica); font-size: 0.875rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cic-mais[open] > summary { margin-bottom: 0.5rem; }
 
 .credito {
   margin-top: 1rem;

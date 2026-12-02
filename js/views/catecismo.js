@@ -1,52 +1,58 @@
-// Aba "Catecismo": parágrafos do Catecismo da Igreja Católica que citam o Evangelho do dia.
+// Aba "Catecismo": um parágrafo para o tempo/celebração (sempre) e os que citam as leituras do dia.
 
 import { escaparHtml } from '../utils/sanitize.js';
+import { URL_LEITOR } from '../catecismoService.js';
 
-/** @param {Array} resultados lista de retornos de getCatecismo (um por Evangelho do dia) */
-export function renderCatecismo(resultados) {
-  const validos = resultados.filter((r) => r?.paragrafos.length);
-  if (!validos.length) {
-    return `<p class="italic text-suave">O Catecismo não cita diretamente o Evangelho deste dia.</p>`;
-  }
+const VISIVEIS = 3; // parágrafos das leituras mostrados antes de "Ver os outros"
+const RECORTE = 420; // acima disso, o texto vem recortado com "Continuar lendo"
 
+/** @param {{ tempo, leituras }} dia retorno de getCatecismoDia */
+export function renderCatecismo({ tempo, leituras }) {
+  const primeiros = leituras.slice(0, VISIVEIS);
+  const resto = leituras.slice(VISIVEIS);
   return `
-    <p class="rotulo">Catecismo da Igreja Católica</p>
-    <p class="mt-3 text-sm text-suave">
-      Parágrafos do Catecismo que citam versículos do Evangelho do dia, na ordem dos versículos.
-    </p>
-    ${validos.map(blocoEvangelho).join('')}`;
-}
-
-function blocoEvangelho(r) {
-  const n = r.paragrafos.length;
-  return `
-    <section class="bloco mt-10">
-      <h2 class="font-bold text-liturgica">${escaparHtml(r.referencia)}</h2>
-      <p class="mt-1 text-sm text-suave">${n} ${n === 1 ? 'parágrafo' : 'parágrafos'}</p>
-      <div class="mt-6 space-y-8">
-        ${r.paragrafos.map((p) => paragrafo(p, r.livro)).join('')}
-      </div>
+    ${tempo.paragrafo ? `
+      <section class="bloco">
+        <p class="rotulo">${escaparHtml(tempo.rotulo)}</p>
+        <h2 class="mt-2 font-bold text-liturgica">${escaparHtml(tempo.nome)}</h2>
+        ${paragrafo(tempo.paragrafo)}
+      </section>` : ''}
+    <section class="bloco">
+      <p class="rotulo">Nas leituras de hoje</p>
+      ${leituras.length ? `
+        <p class="mt-1 text-sm text-suave">
+          ${leituras.length === 1 ? '1 parágrafo cita' : `${leituras.length} parágrafos citam`} as leituras.
+          ${leituras.length > 1 ? 'Primeiro os que citam o Evangelho.' : ''}
+        </p>
+        ${primeiros.map(paragrafo).join('')}
+        ${resto.length ? `
+          <details class="cic-mais mt-6">
+            <summary>Ver ${resto.length === 1 ? 'o outro parágrafo' : `os outros ${resto.length} parágrafos`}</summary>
+            ${resto.map(paragrafo).join('')}
+          </details>` : ''}`
+      : '<p class="mt-3 text-sm italic text-suave">O Catecismo não cita diretamente as leituras deste dia.</p>'}
     </section>`;
 }
 
-function paragrafo(p, livro) {
+function paragrafo(p) {
+  const longo = p.linhas.join(' ').length > RECORTE;
+  const id = `cic-${p.n}-${Math.random().toString(36).slice(2, 7)}`;
   return `
-    <figure>
-      <figcaption class="flex flex-wrap items-center gap-2 text-sm">
-        <span class="font-bold">§ ${p.paragraph}</span>
-        ${p.refs.map((ref) => `<span class="selo">${escaparHtml(ref)}</span>`).join('')}
+    <figure class="mt-6">
+      <figcaption>
+        <span class="block text-xs text-suave">${escaparHtml(p.onde)}</span>
+        <span class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <span class="font-bold">§ ${p.n}</span>
+          ${(p.citacoes ?? []).map((c) => `<span class="selo">${escaparHtml(c)}</span>`).join('')}
+        </span>
       </figcaption>
-      <blockquote class="mt-2">${destacarCitacoes(escaparHtml(p.texto), livro)}</blockquote>
-      ${p.epigrafe ? `
-        <p class="mt-2 text-sm text-suave">
-          <span class="italic">Epígrafe do artigo seguinte:</span> ${destacarCitacoes(escaparHtml(p.epigrafe), livro)}
-        </p>` : ''}
+      ${longo ? `<input type="checkbox" id="${id}" class="cic-abrir sr-only">` : ''}
+      <blockquote class="mt-2 prosa${longo ? ' cic-recorte' : ''}">
+        ${p.linhas.map((l) => `<p>${escaparHtml(l)}</p>`).join('')}
+      </blockquote>
+      <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        ${longo ? `<label for="${id}" class="cic-link cic-continuar"></label>` : ''}
+        <a class="cic-link" href="${URL_LEITOR}${p.n}" target="_blank" rel="noopener">Ler no Catecismo ↗</a>
+      </p>
     </figure>`;
-}
-
-/** Destaca no texto as citações do Evangelho do dia, ex.: "Mt 5, 21-22". */
-function destacarCitacoes(html, livro) {
-  // (?<!\d\s?) evita "1 Jo 4, 8" (Primeira Carta de João) quando o Evangelho é "Jo"
-  const re = new RegExp(`(?<!\\d\\s?)\\b${livro}\\s?\\d+,\\s?\\d+[a-z]?(?:\\s?[-.,]\\s?\\d+[a-z]?)*`, 'g');
-  return html.replace(re, (m) => `<span class="cit">${m}</span>`);
 }

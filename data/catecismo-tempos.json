@@ -1,0 +1,42 @@
+{
+  "$comment": "Parágrafos do Catecismo para cada celebração e tempo litúrgico (aba Catecismo, bloco 'Para este tempo'). 'celebracoes': o primeiro 'padrao' (regex, sem acentos, minúsculas) que casar com o título litúrgico vence; a ordem importa. Sem celebração, vale o tempo calculado pela data. Celebração: mostra o primeiro parágrafo. Tempo: um parágrafo por dia, em rodízio.",
+  "celebracoes": [
+    { "padrao": "imaculada conceicao", "nome": "A Imaculada Conceição", "paragrafos": [491, 492, 490, 493] },
+    { "padrao": "natal do senhor", "nome": "O Natal do Senhor", "paragrafos": [525, 526, 456] },
+    { "padrao": "sagrada familia", "nome": "A Sagrada Família", "paragrafos": [531, 532, 533] },
+    { "padrao": "mae de deus", "nome": "Santa Maria, Mãe de Deus", "paragrafos": [495, 509, 2677] },
+    { "padrao": "epifania do senhor", "nome": "A Epifania do Senhor", "paragrafos": [528] },
+    { "padrao": "batismo do senhor", "nome": "O Batismo do Senhor", "paragrafos": [535, 536, 1223, 1224] },
+    { "padrao": "apresentacao do senhor", "nome": "A Apresentação do Senhor", "paragrafos": [529, 583] },
+    { "padrao": "sao jose,? esposo", "nome": "São José", "paragrafos": [437, 532] },
+    { "padrao": "anunciacao do senhor", "nome": "A Anunciação do Senhor", "paragrafos": [484, 494, 490] },
+    { "padrao": "cinzas", "nome": "Quarta-feira de Cinzas", "paragrafos": [1438, 1430, 2043] },
+    { "padrao": "ramos", "nome": "Domingo de Ramos", "paragrafos": [559, 560] },
+    { "padrao": "ceia do senhor|5. feira da semana santa|quinta-feira santa", "nome": "A Ceia do Senhor", "paragrafos": [610, 611, 1337, 1340] },
+    { "padrao": "paixao do senhor|6. feira da semana santa|sexta-feira santa", "nome": "A Paixão do Senhor", "paragrafos": [613, 616, 617] },
+    { "padrao": "sabado santo|vigilia pascal", "nome": "O Sábado Santo", "paragrafos": [624, 631, 635] },
+    { "padrao": "semana santa", "nome": "A Semana Santa", "paragrafos": [559, 560, 613, 616] },
+    { "padrao": "ascensao", "nome": "A Ascensão do Senhor", "paragrafos": [659, 665, 666, 667] },
+    { "padrao": "pentecostes", "nome": "Pentecostes", "paragrafos": [731, 732, 1076, 1287] },
+    { "padrao": "santissima trindade", "nome": "A Santíssima Trindade", "paragrafos": [234, 232, 253, 261] },
+    { "padrao": "corpo e sangue|corpus christi", "nome": "O Corpo e Sangue de Cristo", "paragrafos": [1324, 1374, 1376] },
+    { "padrao": "sagrado coracao", "nome": "O Sagrado Coração de Jesus", "paragrafos": [478, 2669] },
+    { "padrao": "(nascimento|natividade) de sao joao batista", "nome": "O Nascimento de São João Batista", "paragrafos": [523, 717, 718, 719, 720] },
+    { "padrao": "sao pedro e sao paulo", "nome": "São Pedro e São Paulo", "paragrafos": [552, 553] },
+    { "padrao": "transfiguracao", "nome": "A Transfiguração do Senhor", "paragrafos": [554, 555, 556] },
+    { "padrao": "exaltacao da santa cruz", "nome": "A Exaltação da Santa Cruz", "paragrafos": [613, 616, 617] },
+    { "padrao": "assuncao", "nome": "A Assunção de Nossa Senhora", "paragrafos": [966, 974] },
+    { "padrao": "todos os santos", "nome": "Todos os Santos", "paragrafos": [828, 946, 957, 2013] },
+    { "padrao": "fieis defuntos", "nome": "Os Fiéis Defuntos", "paragrafos": [958, 1030, 1031, 1032] },
+    { "padrao": "rei do universo|cristo rei", "nome": "Cristo Rei", "paragrafos": [668, 669, 671] },
+    { "padrao": "nossa senhora|virgem maria", "nome": "Nossa Senhora", "paragrafos": [963, 964, 971] }
+  ],
+  "tempos": {
+    "advento": { "nome": "Advento", "paragrafos": [522, 523, 524, 671, 672, 711, 712, 1095, 2817] },
+    "natal": { "nome": "Tempo do Natal", "paragrafos": [525, 526, 456, 457, 458, 460, 463] },
+    "quaresma": { "nome": "Quaresma", "paragrafos": [538, 539, 540, 1430, 1431, 1434, 1438] },
+    "pascoa": { "nome": "Tempo Pascal", "paragrafos": [638, 647, 651, 652, 654, 655, 1169] },
+    "domingo": { "nome": "O Domingo", "paragrafos": [1166, 1167, 2174, 2175] },
+    "comum": { "nome": "Tempo Comum", "paragrafos": [27, 30, 142, 150, 1691, 1716, 1718, 1723, 1803, 1822, 1823, 1827, 1996, 2558, 2559, 2560, 2565, 2697] }
+  }
+}

@@ -35,6 +35,7 @@ Desenvolver uma aplicação web estática, minimalista e responsiva para leitura
 | **Santo do Dia** | Evangelizo `/saints` (nome, imagem, biografia, oração) | Wikipedia REST `page/summary` (resumo + imagem) | Texto de `liturgia` + `assets/default-saint.jpg` |
 | **Homilia & Reflexão** | Evangelizo `/commentary` (comentário diário de Padres, santos e papas) | Antífonas + orações do dia (Liturgia API) como meditação | Link externo para o comentário |
 | **Catena Aurea** | Português: projeto [catenaaurea.com.br](https://catenaaurea.com.br) (`raw.githubusercontent.com/guilherme-evangelista/catena-aurea/HEAD/data/{mateus,marcos,lucas,joao}.json`), lido em tempo de execução, sem cópia no repositório (o repositório não tem licença declarada; uso pessoal, com crédito e link) | Inglês local `data/catena/*/*.json` (Newman, domínio público) | Mensagem "sem comentário para esta perícope" |
+| **Catecismo** | Texto e localização (Parte › Capítulo): `catecismo.json` do [Conversando com o Catecismo](https://ederdandan.github.io/conversando-com-catecismo/) (vatican.va, limpo e validado), lido em tempo de execução. Citações: `data/catecismo-citacoes.json` (local). Tempos e celebrações: `data/catecismo-tempos.json` (local) | — | Mensagem de erro na aba |
 
 **Endpoints:**
 
@@ -78,6 +79,13 @@ Desenvolver uma aplicação web estática, minimalista e responsiva para leitura
    * Trechos da *Catena Aurea* cujos versículos **se sobrepõem** à perícope do Evangelho do dia.
    * Agrupados por versículo e identificados por autor (ex.: *São João Crisóstomo*, *Santo Agostinho*).
    * Texto em inglês (tradução de J. H. Newman, 1841), com aviso na tela; nomes dos autores em português.
+5. **Catecismo** (revisão 3, 01/12/2026): aba enxuta, que **sempre tem conteúdo** e remete ao app *Conversando com o Catecismo* para leitura completa (não duplica o leitor de lá).
+   * **Para este tempo / Para esta celebração:** um parágrafo escolhido à mão (`data/catecismo-tempos.json`).
+     * Celebrações: o primeiro `padrao` (regex sobre o título litúrgico, sem acentos) que casar vence; mostra sempre o primeiro parágrafo da lista.
+     * Sem celebração: tempo litúrgico pelo título (*Advento*, *Quaresma*, *Semana Santa*, *Páscoa*, *Natal*, *Tempo Comum*) ou, em memórias e festas sem o tempo no título, pela data (Páscoa calculada; Advento = 4 domingos antes do Natal; Natal até o Batismo do Senhor). Domingos do Tempo Comum usam a lista "O Domingo". Um parágrafo por dia, em rodízio pelo dia do ano.
+   * **Nas leituras de hoje:** parágrafos que citam **qualquer leitura** do dia (Evangelho, 1ª e 2ª leitura, Salmo), sem repetir o do bloco anterior. Ordem: Evangelho primeiro; dentro de cada leitura, pela ordem dos versículos. Mostra 3 e o resto em "Ver os outros N parágrafos". Salmo pela numeração hebraica (`Sl 97(98)` → Sl 98 inteiro). Em dias comuns é frequente não haver nenhum: aparece uma linha dizendo isso.
+   * Cada parágrafo: localização (Parte › Capítulo), § e selos da citação (ex.: "Evangelho · Lc 1, 38"), texto recortado com "Continuar lendo" (CSS, sem JS) e link **"Ler no Catecismo ↗"** para `…/conversando-com-catecismo/#/p/N`.
+   * Texto limpo para exibição: sem marcadores de nota `(218)` e sem o subtítulo da seção seguinte grudado no fim.
 
 ---
 
@@ -201,12 +209,15 @@ Um arquivo **por capítulo** (`data/catena/{Mt,Mc,Lc,Jo}/{capitulo}.json`, 89 ar
 │   │   ├── evangelizo.js       # Evangelizo → modelo interno
 │   │   └── wikipedia.js        # Wikipedia → santo
 │   ├── catenaService.js        # Parser de referências bíblicas + busca por sobreposição
+│   ├── catecismoService.js     # Catecismo do dia: tempo/celebração + citações das leituras
 │   ├── uiService.js            # Temas, abas, preferências, skeletons, erros
 │   └── utils/
 │       ├── sanitize.js         # Sanitização de HTML de terceiros
 │       └── books.js            # Mapeamento de abreviaturas (PT ↔ EN/latim)
 ├── data/
-│   └── catena/                 # {Mt,Mc,Lc,Jo}/{capitulo}.json + indice.json
+│   ├── catena/                 # {Mt,Mc,Lc,Jo}/{capitulo}.json + indice.json
+│   ├── catecismo-citacoes.json # {"Lc/1": [[§, [versículos], "Lc 1, 38"], …]} (~33 KB, gerado)
+│   └── catecismo-tempos.json   # Parágrafos por celebração e tempo litúrgico (escolhidos à mão)
 └── assets/
     └── default-saint.jpg       # Imagem clássica genérica (domínio público)
 ```
@@ -214,8 +225,11 @@ Um arquivo **por capítulo** (`data/catena/{Mt,Mc,Lc,Jo}/{capitulo}.json`, 89 ar
 ### 6.2. Preparação de Dados (executada uma única vez, fora do runtime)
 ```text
 tools/
-└── build_catena.py             # Gera data/catena/*.json
+├── build_catena.py             # Gera data/catena/*.json
+└── build_catecismo.py          # Gera data/catecismo-citacoes.json
 ```
+`build_catecismo.py` baixa `catechism_by_chapter.json` do projeto [catechism-cross-reference](https://github.com/ederdandan/catechism-cross-reference), descarta o texto (que vem do *Conversando com o Catecismo*) e grava as chaves com a abreviatura da CNBB (`Heb`→`Hb`, `Act`→`At`, `1 Cor`→`1Cor`, `Sir`→`Eclo` etc.). Rodar de novo quando a fonte mudar.
+
 Etapas do script (só biblioteca padrão do Python):
 1. Ler `tools/.cache/commentaries.sqlite`, baixado da release `latest` de `github.com/HistoricalChristianFaith/Commentaries-Database` (~163 MB, **não versionado**).
 2. Filtrar `source_title` contendo "Catena" e livros Matthew/Mark/Luke/John (9.273 trechos).
