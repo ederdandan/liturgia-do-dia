@@ -13,7 +13,7 @@ import { renderSanto, IMAGEM_PADRAO } from './views/santo.js';
 import { renderReflexao } from './views/reflexao.js';
 import { getCatena } from './catenaService.js';
 import { renderCatena } from './views/catena.js';
-import { getCatecismo } from './catecismoService.js';
+import { getCatecismoDia } from './catecismoService.js';
 import { renderCatecismo } from './views/catecismo.js';
 import { getOracoes } from './oracoesService.js';
 import { renderListaOracoes, renderTerco, renderMissa, textoOracaoParaOuvir } from './views/oracoes.js';
@@ -79,7 +79,7 @@ async function carregar(data) {
   el('painel-catena').innerHTML = skeletonBloco(2);
   el('painel-catecismo').innerHTML = carregandoHtml(
     'Carregando o Catecismo…',
-    'Na primeira vez, a base do Catecismo (cerca de 1 MB) é baixada. Depois fica guardada no aparelho.',
+    'Na primeira vez, o texto do Catecismo (cerca de 1,7 MB) é baixado. Depois fica guardado no aparelho.',
   );
 
   const liturgiaP = getLiturgia(data);
@@ -104,15 +104,13 @@ async function carregar(data) {
       registrar('erro-catena', 'Erro: Catena Aurea');
     });
 
-  // Catecismo: parágrafos que citam o(s) Evangelho(s) do dia
+  // Catecismo: parágrafo do tempo/celebração + parágrafos que citam as leituras do dia
   liturgiaP
-    .then((res) => Promise.all(res.dados.leituras
-      .filter((l) => l.tipo === 'evangelho')
-      .map((l) => getCatecismo(l.referencia))))
-    .then((resultados) => {
+    .then((res) => getCatecismoDia({ data, titulo: res.dados.titulo, leituras: res.dados.leituras }))
+    .then((dia) => {
       if (!atual()) return;
-      fontesDia.catecismo = resultados.some((x) => x?.paragrafos.length);
-      el('painel-catecismo').innerHTML = renderCatecismo(resultados);
+      fontesDia.catecismo = true;
+      el('painel-catecismo').innerHTML = renderCatecismo(dia);
     })
     .catch((e) => {
       if (!atual()) return;

@@ -46,6 +46,8 @@ const ARQUIVOS_APP = [
   'js/views/oracoes.js',
   'js/views/ouvir.js',
   'data/oracoes.json',
+  'data/catecismo-citacoes.json',
+  'data/catecismo-tempos.json',
   'js/installService.js',
   'js/updateService.js',
   'versao.js',
@@ -88,9 +90,9 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     if (url.pathname.includes('/data/catena/')) e.respondWith(cachePrimeiro(req, CACHE_DADOS));
     else e.respondWith(redePrimeiro(req));
-  } else if (url.hostname === 'raw.githubusercontent.com'
-    && (url.pathname.includes('/catena-aurea/') || url.pathname.includes('/catechism-cross-reference/'))) {
-    // Catena em português (~1–2 MB por Evangelho) e Catecismo (~1 MB): cache, atualizando em segundo plano
+  } else if ((url.hostname === 'raw.githubusercontent.com' && url.pathname.includes('/catena-aurea/'))
+    || (url.hostname === 'ederdandan.github.io' && url.pathname.includes('/conversando-com-catecismo/data/'))) {
+    // Catena em português (~1–2 MB por Evangelho) e texto do Catecismo (~1,7 MB): cache, atualizando em segundo plano
     e.respondWith(atualizarEmSegundoPlano(req, CACHE_DADOS));
   } else if (CDNS.includes(url.hostname)) {
     e.respondWith(atualizarEmSegundoPlano(req));

@@ -57,9 +57,11 @@ export function renderFontes(usadas = {}) {
     ]],
     ['Catecismo', [
       item(link('https://www.vatican.va/archive/cathechism_po/index_new/prima-pagina-cic_po.html', 'Catecismo da Igreja Católica'),
-        `Texto do vatican.va, © Libreria Editrice Vaticana, organizado por versículo pelo projeto
-         ${link('https://github.com/ederdandan/catechism-cross-reference', 'catechism-cross-reference')}.
-         Só entram as citações do corpo do texto, não as das notas de rodapé.`,
+        `Texto do vatican.va, © Libreria Editrice Vaticana, lido do
+         ${link('https://ederdandan.github.io/conversando-com-catecismo/', 'Conversando com o Catecismo')}.
+         Citações das leituras organizadas por versículo pelo projeto
+         ${link('https://github.com/ederdandan/catechism-cross-reference', 'catechism-cross-reference')}
+         (só as do corpo do texto, não as das notas de rodapé). Parágrafos de cada tempo e celebração escolhidos para este app.`,
         !!usadas.catecismo),
     ]],
     ['Orações', [

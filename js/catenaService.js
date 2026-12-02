@@ -15,16 +15,17 @@ const TIMEOUT_PT = 15000;
  *   "Mt 7,21.24-27"              → [{ 7, 21, 21 }, { 7, 24, 27 }]
  *   "Mt 5,43-6,4"                → [{ 5, 43, 999 }, { 6, 1, 4 }]
  *   "Jo 9,1-41 ou 1.6-9.13-17"   → usa a forma longa (antes do "ou")
- * Retorna { livro, faixas } ou null se não for um Evangelho.
+ * Retorna { livro, faixas } ou null se o livro não estiver em `livros` (padrão: os Evangelhos;
+ * null aceita qualquer livro).
  */
-export function lerReferencia(referencia) {
+export function lerReferencia(referencia, livros = EVANGELHOS) {
   const ref = String(referencia ?? '')
     .split(/\s+ou\s+/)[0]
     .replace(/[–—]/g, '-')
     .replace(/\s*,\s*/g, ',')
     .trim();
   const m = ref.match(/^(\S+)\s+(.+)$/);
-  if (!m || !EVANGELHOS.includes(m[1])) return null;
+  if (!m || (livros && !livros.includes(m[1]))) return null;
 
   const faixas = [];
   let cap = null;
