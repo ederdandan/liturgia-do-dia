@@ -85,7 +85,6 @@ export function iniciarAbas() {
       document.getElementById(a.getAttribute('aria-controls')).hidden = !ativa;
     }
     if (focar) aba.focus();
-    gravarPref('aba', aba.dataset.aba);
   };
 
   abas.forEach((aba, i) => {
@@ -106,8 +105,8 @@ export function iniciarAbas() {
     });
   });
 
-  const salva = abas.find((a) => a.dataset.aba === lerPref('aba', 'liturgia'));
-  selecionar(salva ?? abas[0]);
+  // Sempre abre na Liturgia (a aba de antes não é lembrada)
+  selecionar(abas.find((a) => a.dataset.aba === 'liturgia') ?? abas[0]);
 }
 
 // Deslizar para trocar de aba (só no celular) -------------------------------
@@ -239,6 +238,7 @@ function iniciarMenuMais() {
   });
   document.getElementById('btn-foco').addEventListener('click', () => fechar());
   document.getElementById('btn-fontes').addEventListener('click', () => fechar());
+  document.getElementById('btn-voz').addEventListener('click', () => fechar());
 
   // Teclado: setas percorrem os itens, Esc fecha, Tab sai do menu
   menu.addEventListener('keydown', (e) => {

@@ -8,7 +8,8 @@ import { renderSalvos } from './views/salvos.js';
 import { iniciarInstalacao } from './installService.js';
 import { iniciarAtualizacoes } from './updateService.js';
 import { renderLiturgia, textoParaOuvir } from './views/liturgia.js';
-import { alternarAudio, pararAudio } from './audioService.js';
+import { alternarAudio, pararAudio, audioDisponivel, listarVozes, configVoz, definirVoz, restaurarVoz, testarVoz } from './audioService.js';
+import { renderVoz, rotuloVelocidade, rotuloTom } from './views/voz.js';
 import { renderSanto, IMAGEM_PADRAO } from './views/santo.js';
 import { renderReflexao } from './views/reflexao.js';
 import { getCatena } from './catenaService.js';
@@ -48,6 +49,24 @@ function irPara(data) {
 function aoMudarHash() {
   carregar(dataDoHash());
 }
+
+/** Ao abrir o app (ou voltar a ele): aba Liturgia, data de hoje. Tira a data da URL. */
+function voltarAoInicio() {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  selecionarAba('liturgia');
+  window.scrollTo({ top: 0 });
+  if (dataAtual !== hojeISO()) carregar(hojeISO());
+}
+
+// Voltar ao app depois de um tempo em segundo plano conta como reabrir
+const REABRIR_APOS = 30 * 60 * 1000;
+let escondidoEm = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { escondidoEm = Date.now(); return; }
+  const longe = escondidoEm && Date.now() - escondidoEm >= REABRIR_APOS;
+  escondidoEm = null;
+  if (longe && !window.speechSynthesis?.speaking) voltarAoInicio();
+});
 
 // ---------------------------------------------------------------------------
 // Carregamento
@@ -284,6 +303,7 @@ function iniciarEventosEstatisticas() {
   const ao = (id, fn) => el(id).addEventListener('click', fn);
   ao('btn-salvos', () => registrar('abrir-salvos', 'Abriu Salvos'));
   ao('btn-fontes', () => registrar('abrir-fontes', 'Abriu Fontes e créditos'));
+  ao('btn-voz', () => registrar('abrir-voz', 'Abriu Voz da leitura'));
   ao('btn-foco', () => registrar('modo-foco', 'Modo foco'));
   ao('btn-fonte-mais', () => registrar('fonte-maior', 'Aumentou o texto'));
   ao('btn-fonte-menos', () => registrar('fonte-menor', 'Diminuiu o texto'));
@@ -295,6 +315,37 @@ function iniciarEventosEstatisticas() {
     const det = e.target;
     if (det instanceof HTMLDetailsElement && det.open && det.id.startsWith('oracao-')) registrar(det.id, `Oração: ${det.id.slice(7)}`);
   }, true);
+}
+
+// ---------------------------------------------------------------------------
+// Voz da leitura (menu ⋮)
+// ---------------------------------------------------------------------------
+
+function iniciarVoz() {
+  if (!audioDisponivel()) { el('btn-voz').hidden = true; return; }
+  const folha = iniciarFolha('voz', () => renderVoz({ vozes: listarVozes(), config: configVoz() }));
+  window.speechSynthesis.addEventListener?.('voiceschanged', () => folha.atualizar());
+  const corpo = el('voz-conteudo');
+  corpo.addEventListener('input', (e) => {
+    const campo = e.target, form = campo.form;
+    if (!form) return;
+    if (campo.name === 'voz') definirVoz({ voz: campo.value });
+    if (campo.name === 'velocidade') {
+      definirVoz({ velocidade: Number(campo.value) });
+      form.elements['rotulo-velocidade'].value = rotuloVelocidade(Number(campo.value));
+    }
+    if (campo.name === 'tom') {
+      definirVoz({ tom: Number(campo.value) });
+      form.elements['rotulo-tom'].value = rotuloTom(Number(campo.value));
+    }
+  });
+  // Ao soltar o controle (ou trocar a voz), toca o exemplo para a pessoa ouvir a diferença
+  corpo.addEventListener('change', (e) => { if (['voz', 'velocidade', 'tom'].includes(e.target.name)) testarVoz(); });
+  corpo.addEventListener('click', (e) => {
+    const acao = e.target.closest('[data-voz]')?.dataset.voz;
+    if (acao === 'testar') testarVoz();
+    if (acao === 'restaurar') { restaurarVoz(); folha.atualizar(); testarVoz(); }
+  });
 }
 
 function renderPainelSalvos() {
@@ -349,9 +400,10 @@ iniciarEstatisticas();
 iniciarControles();
 iniciarFolha('fontes', () => renderFontes(fontesDia));
 folhaSalvos = iniciarFolha('salvos', () => renderSalvos(listarSalvos()));
+iniciarVoz();
 iniciarEventos();
 carregarOracoes();
-abrirAbaDaUrl();
-aoMudarHash();
+voltarAoInicio();
+abrirAbaDaUrl(); // atalhos do ícone (?aba=santo) valem sobre a Liturgia
 iniciarAtualizacoes();
 iniciarInstalacao();

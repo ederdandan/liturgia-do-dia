@@ -9,18 +9,74 @@ const sintese = typeof window !== 'undefined' ? window.speechSynthesis : undefin
 
 export const audioDisponivel = () => !!sintese && typeof SpeechSynthesisUtterance !== 'undefined';
 
-let voz = null;
-function escolherVoz() {
-  const vozes = sintese.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('pt'));
+// Preferências do leitor (menu ⋮ › Voz da leitura), guardadas no aparelho
+const PADRAO = { voz: '', velocidade: 0.95, tom: 1 };
+const LIMITES = { velocidade: [0.7, 1.5], tom: [0.5, 1.5] };
+
+function lerConfig() {
+  try {
+    const c = JSON.parse(localStorage.getItem('pref:voz-leitura') ?? '{}');
+    const num = (v, [min, max], padrao) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : padrao);
+    return {
+      voz: typeof c.voz === 'string' ? c.voz : '',
+      velocidade: num(c.velocidade, LIMITES.velocidade, PADRAO.velocidade),
+      tom: num(c.tom, LIMITES.tom, PADRAO.tom),
+    };
+  } catch { return { ...PADRAO }; }
+}
+let config = lerConfig();
+
+/** { voz: nome ('' = automática), velocidade, tom } */
+export const configVoz = () => ({ ...config });
+
+/** Muda e guarda; vale a partir da próxima frase. */
+export function definirVoz(mudancas) {
+  config = { ...config, ...mudancas };
+  try { localStorage.setItem('pref:voz-leitura', JSON.stringify(config)); } catch { /* sem persistência */ }
+  escolherVoz();
+}
+
+export function restaurarVoz() {
+  definirVoz({ ...PADRAO });
+}
+
+/** Vozes em português do aparelho: pt-BR primeiro, depois as "melhores" (online/neurais). */
+export function listarVozes() {
+  if (!audioDisponivel()) return [];
   const pontos = (v) =>
-    (v.lang.toLowerCase() === 'pt-br' ? 4 : 0)
+    (v.lang.toLowerCase().replace('_', '-') === 'pt-br' ? 4 : 0)
     + (/google|natural|neural|online/i.test(v.name) ? 2 : 0)
     + (v.localService ? 0 : 1);
-  voz = vozes.sort((a, b) => pontos(b) - pontos(a))[0] ?? null;
+  return sintese.getVoices()
+    .filter((v) => v.lang?.toLowerCase().startsWith('pt'))
+    .sort((a, b) => pontos(b) - pontos(a) || a.name.localeCompare(b.name));
+}
+
+let voz = null;
+function escolherVoz() {
+  const vozes = listarVozes();
+  voz = vozes.find((v) => v.name === config.voz) ?? vozes[0] ?? null;
 }
 if (audioDisponivel()) {
   escolherVoz();
   sintese.addEventListener?.('voiceschanged', escolherVoz);
+}
+
+function fala(texto) {
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = voz?.lang ?? 'pt-BR';
+  if (voz) u.voice = voz;
+  u.rate = config.velocidade;
+  u.pitch = config.tom;
+  return u;
+}
+
+/** Lê uma frase de exemplo com a voz escolhida (para a tela de ajustes). */
+export function testarVoz() {
+  if (!audioDisponivel()) return;
+  pararAudio();
+  sintese.cancel();
+  sintese.speak(fala('O Senhor esteja convosco. Ele está no meio de nós.'));
 }
 
 /** Divide em frases de até ~220 caracteres. */
@@ -43,10 +99,7 @@ function falar() {
   const a = atual;
   if (!a || !a.tocando) return;
   if (a.i >= a.frases.length) { encerrar(); return; }
-  const u = new SpeechSynthesisUtterance(a.frases[a.i]);
-  u.lang = voz?.lang ?? 'pt-BR';
-  if (voz) u.voice = voz;
-  u.rate = 0.95;
+  const u = fala(a.frases[a.i]);
   u.onend = () => {
     if (atual !== a || !a.tocando) return; // pausado, parado ou trocado
     a.i += 1;
