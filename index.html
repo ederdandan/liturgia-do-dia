@@ -138,6 +138,12 @@
               <span class="flex-1">Modo foco</span>
               <span class="hidden md:inline text-xs text-suave">Esc sai</span>
             </button>
+            <button id="btn-voz" class="menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="dialogo-voz">
+              <svg viewBox="0 0 24 24" class="menu-icone" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>
+              </svg>
+              <span class="flex-1">Voz da leitura</span>
+            </button>
             <button id="btn-auto-atualizar" class="menu-item" type="button" role="menuitemcheckbox" aria-checked="true">
               <svg viewBox="0 0 24 24" class="menu-icone" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v4.5h-4.5"/>
@@ -233,6 +239,17 @@
       </button>
     </div>
     <div id="fontes-conteudo" class="folha-corpo"></div>
+  </dialog>
+
+  <!-- Painel "Voz da leitura" -->
+  <dialog id="dialogo-voz" class="folha" aria-labelledby="voz-titulo">
+    <div class="folha-topo">
+      <h2 id="voz-titulo" class="font-display text-base">Voz da leitura</h2>
+      <button type="button" class="btn-icone" data-fechar-folha aria-label="Fechar" title="Fechar">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="voz-conteudo" class="folha-corpo"></div>
   </dialog>
 
   <!-- Painel "Salvos" -->

@@ -54,7 +54,9 @@ Desenvolver uma aplicação web estática, minimalista e responsiva para leitura
 
 ### 3.1. Cabeçalho / Navegação
 * **Indicador Litúrgico:** Data atual, título litúrgico (ex.: "Quarta-feira da 31ª semana do Tempo Comum" ou a memória do santo) e indicador de cor litúrgica (Verde, Branco, Vermelho, Roxo ou Rosa).
-* **Seletor de Datas:** Botões dia anterior/próximo + date picker discreto. A data fica na URL (`#2026-11-04`) para permitir favoritos e o botão Voltar.
+* **Seletor de Datas:** Botões dia anterior/próximo + date picker discreto. A data fica na URL (`#2026-11-04`) para o botão Voltar durante o uso.
+* **Ao abrir:** o app sempre começa na aba **Liturgia** com a data de **hoje** (a data da URL e a última aba não são lembradas). Voltar ao app depois de 30 min em segundo plano conta como reabrir, exceto se a leitura em voz alta estiver tocando. Atalhos do ícone (`?aba=santo`) continuam valendo.
+* **Voz da leitura** (menu ⋮): a leitura em voz alta usa as vozes do próprio aparelho (Web Speech API, grátis, sem servidor). A folha permite escolher a voz (só as em português do aparelho, pt-BR primeiro; "Automática" escolhe a melhor), a velocidade (0,7× a 1,5×; padrão 0,95×) e o tom (grave ↔ agudo; algumas vozes do Android ignoram). Botão "Testar" e "Restaurar o padrão"; ao soltar um controle, toca uma frase de exemplo. Guardado em `localStorage` (`pref:voz-leitura`); vale a partir da próxima frase. Item oculto se o navegador não tiver síntese de voz. Vozes melhores (geradas na nuvem ou no navegador) ficaram para depois.
 * **Controles de Leitura:**
   * Alternador de Tema (Claro / Escuro / Sépia).
   * Ajuste de Tamanho de Fonte ($A^-$ / $A^+$).

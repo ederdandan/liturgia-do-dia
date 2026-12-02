@@ -45,6 +45,7 @@ const ARQUIVOS_APP = [
   'js/views/fontes.js',
   'js/views/oracoes.js',
   'js/views/ouvir.js',
+  'js/views/voz.js',
   'data/oracoes.json',
   'data/catecismo-citacoes.json',
   'data/catecismo-tempos.json',

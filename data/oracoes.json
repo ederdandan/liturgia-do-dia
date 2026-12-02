@@ -97,7 +97,7 @@
         {
           "id": "oferecimento-manha-2",
           "titulo": "Oração da manhã — Oferecimento II",
-          "texto": "Inspirai, Senhor, as nossas ações, e ajudai-nos a realizá-las, para que em Vós comece e para Vós termine tudo aquilo que fizermos. Por Cristo, Senhor nosso. Amém.\nEm latim: Actiones nostras, quaesumus, Domine, aspirando praeveni et adiuvando prosequere: ut cuncta nostra oratio et operatio a te semper incipiat, et per te coepta finiatur. Per Christum Dominum nostrum. Amen."
+          "texto": "Inspirai, Senhor, as nossas ações, e ajudai-nos a realizá-las, para que em Vós comece e para Vós termine tudo aquilo que fizermos. Por Cristo, Senhor nosso. Amém."
         },
         {
           "id": "consagracao-do-dia",
@@ -147,14 +147,14 @@
         },
         {
           "id": "angelus",
-          "titulo": "Angelus",
+          "titulo": "Ângelus",
           "nota": "Rezado de manhã, ao meio-dia e ao fim da tarde. No Tempo Pascal, reza-se a Rainha do Céu.",
           "texto": "V. O Anjo do Senhor anunciou a Maria.\nR. E ela concebeu do Espírito Santo.\nAve, Maria…\nV. Eis aqui a serva do Senhor.\nR. Faça-se em mim segundo a vossa palavra.\nAve, Maria…\nV. E o Verbo se fez carne.\nR. E habitou entre nós.\nAve, Maria…\nV. Rogai por nós, santa Mãe de Deus.\nR. Para que sejamos dignos das promessas de Cristo.\nOremos: Infundi, Senhor, como vos pedimos, a vossa graça em nossas almas, para que nós, que pela anunciação do Anjo conhecemos a encarnação de Cristo, vosso Filho, por sua paixão e morte sejamos conduzidos à glória da ressurreição. Pelo mesmo Cristo, Senhor nosso. Amém."
         },
         {
           "id": "rainha-do-ceu",
           "titulo": "Rainha do Céu",
-          "nota": "Substitui o Angelus no Tempo Pascal (da Páscoa a Pentecostes).",
+          "nota": "Substitui o Ângelus no Tempo Pascal (da Páscoa a Pentecostes).",
           "texto": "Rainha do céu, alegrai-vos, aleluia!\nPorque quem merecestes trazer em vosso seio, aleluia!\nRessuscitou como disse, aleluia!\nRogai a Deus por nós, aleluia!\nV. Exultai e alegrai-vos, ó Virgem Maria, aleluia!\nR. Porque o Senhor ressuscitou verdadeiramente, aleluia!\nOremos: Ó Deus, que vos dignastes alegrar o mundo com a ressurreição do vosso Filho, nosso Senhor Jesus Cristo, concedei-nos, vos suplicamos, que por sua Mãe, a Virgem Maria, alcancemos as alegrias da vida eterna. Pelo mesmo Cristo, Senhor nosso. Amém."
         },
         {

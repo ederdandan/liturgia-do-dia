@@ -409,6 +409,8 @@ body {
 .cic-continuar::after { content: 'Continuar lendo'; }
 figure:has(.cic-abrir:checked) .cic-continuar::after { content: 'Recolher'; }
 figure:has(.cic-abrir:focus-visible) .cic-continuar { outline: 2px solid var(--cor-liturgica); outline-offset: 2px; }
+.campo-voz { display: block; width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--borda); border-radius: 0.5rem; background: var(--fundo); color: var(--texto); }
+.faixa-voz { display: block; width: 100%; accent-color: var(--cor-liturgica); }
 .cic-mais > summary { color: var(--cor-liturgica); font-size: 0.875rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .cic-mais[open] > summary { margin-bottom: 0.5rem; }
 
