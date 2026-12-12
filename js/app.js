@@ -19,6 +19,11 @@ import { renderCatecismo } from './views/catecismo.js';
 import { getOracoes } from './oracoesService.js';
 import { renderListaOracoes, renderTerco, renderMissa, textoOracaoParaOuvir } from './views/oracoes.js';
 import { registrar, iniciarEstatisticas } from './analyticsService.js';
+import {
+  estadoNotificacoes, ativarNotificacoes, desativarNotificacoes,
+  atualizarPrefs, testarNotificacao, iniciarNotificacoes,
+} from './notificacoesService.js';
+import { renderNotificacoes } from './views/notificacoes.js';
 import { hojeISO, ehDataISO, somarDias, formatarExtenso, formatarCurto } from './utils/date.js';
 
 const el = (id) => document.getElementById(id);
@@ -304,6 +309,7 @@ function iniciarEventosEstatisticas() {
   ao('btn-salvos', () => registrar('abrir-salvos', 'Abriu Salvos'));
   ao('btn-fontes', () => registrar('abrir-fontes', 'Abriu Fontes e créditos'));
   ao('btn-voz', () => registrar('abrir-voz', 'Abriu Voz da leitura'));
+  ao('btn-notificacoes', () => registrar('abrir-notificacoes', 'Abriu Notificações'));
   ao('btn-foco', () => registrar('modo-foco', 'Modo foco'));
   ao('btn-fonte-mais', () => registrar('fonte-maior', 'Aumentou o texto'));
   ao('btn-fonte-menos', () => registrar('fonte-menor', 'Diminuiu o texto'));
@@ -345,6 +351,66 @@ function iniciarVoz() {
     const acao = e.target.closest('[data-voz]')?.dataset.voz;
     if (acao === 'testar') testarVoz();
     if (acao === 'restaurar') { restaurarVoz(); folha.atualizar(); testarVoz(); }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Notificações (menu ⋮)
+// ---------------------------------------------------------------------------
+
+function iniciarFolhaNotificacoes() {
+  let mensagem = '';
+  const folha = iniciarFolha('notificacoes', () => renderNotificacoes(estadoNotificacoes(), mensagem));
+  const corpo = el('notificacoes-conteudo');
+  const mostrar = (texto = '') => { mensagem = texto; folha.atualizar(); };
+
+  corpo.addEventListener('change', async (e) => {
+    const campo = e.target;
+    try {
+      if (campo.name === 'ativado') {
+        if (campo.checked) {
+          await ativarNotificacoes();
+          registrar('notificacoes-ativou', 'Ativou as notificações');
+          mostrar('Notificações ativadas neste aparelho.');
+        } else {
+          await desativarNotificacoes();
+          registrar('notificacoes-desativou', 'Desativou as notificações');
+          mostrar('Notificações desativadas e inscrição apagada.');
+        }
+      } else if (['santo', 'evangelho', 'naoAvisarSeAbriu'].includes(campo.name)) {
+        await atualizarPrefs({ [campo.name]: campo.checked });
+        registrar(`notificacoes-${campo.name}-${campo.checked ? 'ligou' : 'desligou'}`, 'Ajustou as notificações');
+        mostrar();
+      } else if (['santoHora', 'evangelhoHora'].includes(campo.name) && campo.value) {
+        await atualizarPrefs({ [campo.name]: campo.value });
+        registrar('notificacoes-horario', 'Mudou o horário de um aviso');
+        mostrar();
+      }
+    } catch (erro) {
+      console.warn(erro);
+      mostrar(erro.message || 'Não foi possível concluir. Tente de novo.');
+    }
+  });
+
+  corpo.addEventListener('click', async (e) => {
+    const atalho = e.target.closest('[data-hora-alvo]');
+    if (atalho) {
+      try {
+        await atualizarPrefs({ [atalho.dataset.horaAlvo]: atalho.dataset.hora });
+        registrar('notificacoes-horario', 'Mudou o horário de um aviso');
+        mostrar();
+      } catch (erro) { mostrar(erro.message || 'Não foi possível salvar o horário.'); }
+      return;
+    }
+    if (e.target.closest('[data-notif="teste"]')) {
+      try {
+        await testarNotificacao();
+        registrar('notificacoes-teste', 'Enviou notificação de teste');
+        mostrar('Teste enviado. Ele deve chegar em instantes.');
+      } catch (erro) {
+        mostrar(erro.message || 'Não foi possível enviar o teste.');
+      }
+    }
   });
 }
 
@@ -401,9 +467,11 @@ iniciarControles();
 iniciarFolha('fontes', () => renderFontes(fontesDia));
 folhaSalvos = iniciarFolha('salvos', () => renderSalvos(listarSalvos()));
 iniciarVoz();
+iniciarFolhaNotificacoes();
 iniciarEventos();
 carregarOracoes();
 voltarAoInicio();
 abrirAbaDaUrl(); // atalhos do ícone (?aba=santo) valem sobre a Liturgia
 iniciarAtualizacoes();
 iniciarInstalacao();
+iniciarNotificacoes(); // sincroniza a inscrição e avisa que abriu hoje (1x/dia)

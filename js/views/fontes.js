@@ -80,6 +80,8 @@ export function renderFontes(usadas = {}) {
     ['Privacidade', [
       item(link('https://www.goatcounter.com', 'GoatCounter'),
         'Estatísticas anônimas de uso (visitas, abas e recursos mais usados), sem cookies e sem dados pessoais. Ajudam a saber o que melhorar.'),
+      item('Notificações diárias',
+        'Se você ativar os avisos no menu, o servidor guarda só a inscrição deste aparelho e as preferências de horário, sem conta e sem dados pessoais. Ao desativar, a inscrição é apagada.'),
     ]],
   ];
 

@@ -7,6 +7,7 @@
 // - Imagens (santos): cache primeiro, até 80 imagens.
 // - APIs (liturgia, Evangelizo, Wikipedia): não interceptadas; o app já guarda as respostas no localStorage.
 // - GoatCounter (estatísticas): nunca interceptado nem guardado, senão as visitas seriam contadas uma vez só.
+// - Notificações diárias: recebe o push do servidor e abre a aba certa ao tocar.
 
 importScripts('versao.js');
 const VERSAO = self.APP_VERSAO;
@@ -51,6 +52,9 @@ const ARQUIVOS_APP = [
   'data/catecismo-tempos.json',
   'js/installService.js',
   'js/updateService.js',
+  'js/notificacoesConfig.js',
+  'js/notificacoesService.js',
+  'js/views/notificacoes.js',
   'versao.js',
   'manifest.webmanifest',
   'assets/default-saint.jpg',
@@ -101,6 +105,45 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(cachePrimeiro(req, CACHE_IMAGENS, MAX_IMAGENS));
   }
   // Demais requisições (APIs) seguem direto para a rede.
+});
+
+// ===== Notificações diárias (push) =====
+
+self.addEventListener('push', (e) => {
+  let dados = {};
+  try { dados = e.data?.json() ?? {}; } catch { dados = { body: e.data?.text() }; }
+  const titulo = dados.title || 'Liturgia do Dia';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: dados.body || 'Toque para abrir a liturgia de hoje.',
+    icon: 'assets/icons/icon-192.png',
+    badge: 'assets/icons/favicon-32.png',
+    tag: dados.tipo && dados.data ? `liturgia-${dados.tipo}-${dados.data}` : 'liturgia-do-dia',
+    renotify: false,
+    data: { url: dados.url || './' },
+    actions: [{ action: 'abrir', title: 'Abrir' }],
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const destino = new URL(e.notification.data?.url || './', self.location.href).href;
+  e.waitUntil((async () => {
+    const janelas = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const aberta = janelas.find((c) => new URL(c.url).origin === self.location.origin);
+    if (aberta) {
+      await aberta.focus();
+      if (aberta.url !== destino && 'navigate' in aberta) await aberta.navigate(destino).catch(() => {});
+    } else {
+      await clients.openWindow(destino);
+    }
+  })());
+});
+
+// O navegador trocou a inscrição (rotação de endpoint): reassina com as mesmas
+// opções; o app sincroniza o endpoint novo com o servidor na próxima abertura.
+self.addEventListener('pushsubscriptionchange', (e) => {
+  const opcoes = e.oldSubscription?.options;
+  if (opcoes) e.waitUntil(self.registration.pushManager.subscribe(opcoes).catch(() => {}));
 });
 
 async function redePrimeiro(req) {

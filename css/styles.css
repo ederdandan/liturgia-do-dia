@@ -410,6 +410,41 @@ body {
 figure:has(.cic-abrir:checked) .cic-continuar::after { content: 'Recolher'; }
 figure:has(.cic-abrir:focus-visible) .cic-continuar { outline: 2px solid var(--cor-liturgica); outline-offset: 2px; }
 .campo-voz { display: block; width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--borda); border-radius: 0.5rem; background: var(--fundo); color: var(--texto); }
+
+/* Folha "Notificações": chaves liga/desliga, horário e atalhos */
+.linha-notif { display: flex; align-items: center; gap: 1rem; cursor: pointer; }
+.linha-notif-off { opacity: 0.45; }
+.bloco-notif { border-top: 1px solid var(--borda); padding-top: 1rem; }
+.chave {
+  appearance: none; -webkit-appearance: none; flex: none; cursor: pointer;
+  width: 2.75rem; height: 1.55rem; border-radius: 999px; position: relative;
+  background: var(--borda); transition: background 0.15s ease;
+}
+.chave::after {
+  content: ''; position: absolute; top: 0.18rem; left: 0.18rem;
+  width: 1.19rem; height: 1.19rem; border-radius: 50%;
+  background: var(--fundo); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s ease;
+}
+.chave:checked { background: var(--cor-liturgica); }
+.chave:checked::after { transform: translateX(1.2rem); }
+.chave:focus-visible { outline: 2px solid var(--cor-liturgica); outline-offset: 2px; }
+.chave:disabled { cursor: not-allowed; }
+.campo-hora {
+  padding: 0.3rem 0.5rem; border: 1px solid var(--borda); border-radius: 0.5rem;
+  background: var(--fundo); color: var(--texto); font: inherit; font-size: 0.85rem;
+}
+.atalho-hora {
+  padding: 0.25rem 0.65rem; border: 1px solid var(--borda); border-radius: 999px;
+  font-size: 0.75rem; color: var(--suave); background: transparent; cursor: pointer;
+}
+.atalho-hora[aria-pressed="true"] { color: var(--cor-liturgica); border-color: var(--cor-liturgica); font-weight: 700; }
+.atalho-hora:disabled { cursor: not-allowed; }
+.aviso-notif {
+  border: 1px solid var(--borda); border-radius: 0.75rem;
+  padding: 0.75rem 1rem; background: var(--superficie); font-size: 0.85rem;
+}
+.btn-ouvir:disabled { opacity: 0.45; cursor: not-allowed; }
 .faixa-voz { display: block; width: 100%; accent-color: var(--cor-liturgica); }
 .cic-mais > summary { color: var(--cor-liturgica); font-size: 0.875rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .cic-mais[open] > summary { margin-bottom: 0.5rem; }
