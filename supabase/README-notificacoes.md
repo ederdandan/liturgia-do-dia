@@ -1,5 +1,11 @@
 # Notificações diárias — como ligar o backend
 
+> **ARQUIVADO (12/12/2026).** O backend vigente é o Cloudflare Worker em
+> `../cloudflare/` (ver `../cloudflare/README-cloudflare.md`): o plano
+> gratuito do Supabase já tinha 2 projetos ativos (Imprimolde e
+> SagradaFamilia), então não dava para criar um terceiro. Esta pasta fica só
+> como referência histórica do desenho anterior — não publicar.
+
 O app já traz a tela de ajustes (menu ⋮ → Notificações). Falta o servidor de
 envio: um projeto Supabase **novo, só deste app** (não reutilizar o do
 Ministério Sagrada Família), no plano gratuito.

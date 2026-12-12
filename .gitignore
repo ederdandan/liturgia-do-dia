@@ -10,3 +10,6 @@ __pycache__/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Cloudflare Wrangler (cache local do deploy)
+.wrangler/

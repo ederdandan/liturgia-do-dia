@@ -4,7 +4,11 @@
 // publicada do Estudo Bíblico (mesmo autor) na hora do envio, sem cópia aqui:
 // Lectio escrita da celebração ou, sem ela, estudo da perícope do Evangelho.
 //
-// COMO PUBLICAR: ver supabase/README-notificacoes.md (projeto Supabase novo,
+// ARQUIVADO (12/12/2026): o backend vigente é o Cloudflare Worker em
+// cloudflare/ — o plano gratuito do Supabase já tinha 2 projetos ativos.
+// Este arquivo fica só como referência histórica; não publicar.
+//
+// COMO PUBLICAR (referência): ver supabase/README-notificacoes.md (projeto Supabase novo,
 // só deste app; função com "Verify JWT" DESLIGADO, pois não há login — a
 // autorização é o token do aparelho, guardado só como hash).
 //
@@ -27,7 +31,7 @@ import {
   avisosDevidos, montarAvisoSanto, montarAvisoEvangelho, montarAvisoReflexao,
   chaveLectio, chaveLectioSemCiclo, inicioEvangelho, escolherPericope,
   normalizarPrefsServidor, fusoValido, partesLocais, URL_ESTUDO_BIBLICO, TTL_SEG,
-} from './logica.js';
+} from '../../../cloudflare/src/logica.js';
 
 const ORIGENS = ['https://ederdandan.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const cors = (req: Request) => ({

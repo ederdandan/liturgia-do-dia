@@ -1,7 +1,8 @@
 // Lógica pura das notificações diárias (sem banco, sem rede): horários no fuso
 // do aparelho, janela de envio, supressão e montagem do conteúdo a partir das
 // respostas das fontes. Separada para ser testável em Node (tests/notificacoes.test.mjs)
-// e importada pela Edge Function (index.ts).
+// e importada pelo Worker (cloudflare/src/index.js). A antiga Edge Function
+// do Supabase (arquivada em supabase/) importava este mesmo arquivo.
 
 export const TIPOS = ['santo', 'reflexao', 'evangelho'];
 export const JANELA_MIN = 180; // tenta enviar por até 3h depois do horário escolhido

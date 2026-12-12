@@ -1,0 +1,22 @@
+# Worker das notificações diárias do Liturgia do Dia (plano gratuito).
+# Deploy: ver README-cloudflare.md. Nenhum segredo aqui: a chave privada
+# VAPID é gerada pelo Worker e guardada na tabela app_config do D1.
+
+name = "liturgia-notificacoes"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+
+# Envio agendado: o handler scheduled roda a cada 15 min e manda os avisos
+# devidos na janela de cada aparelho (sem rota HTTP de envio, sem segredo).
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+VAPID_SUBJECT = "mailto:catequeseemcancao@gmail.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "liturgia-notificacoes"
+# Preencher com o database_id que o `wrangler d1 create liturgia-notificacoes`
+# mostrar no deploy (é um identificador, não um segredo).
+database_id = "00000000-0000-0000-0000-000000000000"
