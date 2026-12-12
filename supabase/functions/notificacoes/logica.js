@@ -3,7 +3,7 @@
 // respostas das fontes. Separada para ser testável em Node (tests/notificacoes.test.mjs)
 // e importada pela Edge Function (index.ts).
 
-export const TIPOS = ['santo', 'evangelho'];
+export const TIPOS = ['santo', 'reflexao', 'evangelho'];
 export const JANELA_MIN = 180; // tenta enviar por até 3h depois do horário escolhido
 export const TTL_SEG = 3 * 60 * 60;
 
@@ -90,15 +90,108 @@ export function montarAvisoEvangelho(liturgia, data) {
   return { title: 'Leituras de hoje', body: partes.join(' · '), url: './', tipo: 'evangelho', data };
 }
 
+// ===== Reflexão do dia (Lectio do Estudo Bíblico, lida direto da fonte) =====
+
+export const URL_ESTUDO_BIBLICO = 'https://ederdandan.github.io/estudo-biblico-catolico/';
+
+// Celebrações fora do domingo cujas leituras mudam com o ano A/B/C (mesma
+// regra do Estudo Bíblico, para achar o arquivo da Lectio escrita).
+const CICLICAS = /corpo-e-sangue-de-cristo|sagrado-coracao-de-jesus|vigilia-pascal/;
+
+const semAcento = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Ano litúrgico (A/B/C) da data local: 2025-26 = A, 2026-27 = B. */
+export function cicloLiturgico(data) {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  const d = new Date(Date.UTC(ano, mes - 1, dia, 12));
+  const natal = new Date(Date.UTC(ano, 11, 25, 12));
+  const quartoDomingo = new Date(Date.UTC(ano, 11, 25 - (natal.getUTCDay() || 7), 12));
+  const advento = new Date(quartoDomingo.getTime() - 21 * 86400e3);
+  const n = d >= advento ? ano + 1 : ano;
+  return 'ABC'[(((n - 2026) % 3) + 3) % 3];
+}
+
+/**
+ * Chave do arquivo da Lectio escrita no Estudo Bíblico
+ * (data/lectio/{chave}.json): slug do título litúrgico; domingo e
+ * celebrações cíclicas ganham o sufixo do ciclo. Sem arquivo com o sufixo,
+ * quem busca tenta a chave sem ele (chaveLectioSemCiclo).
+ */
+export function chaveLectio(tituloLiturgico, data) {
+  const slug = semAcento(tituloLiturgico ?? '')
+    .replace(/[º°ª]/g, 'o')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!slug || !/^\d{4}-\d{2}-\d{2}$/.test(data ?? '')) return null;
+  const [ano, mes, dia] = data.split('-').map(Number);
+  const domingo = new Date(Date.UTC(ano, mes - 1, dia, 12)).getUTCDay() === 0;
+  return domingo || CICLICAS.test(slug) ? `${slug}-${cicloLiturgico(data)}` : slug;
+}
+
+export const chaveLectioSemCiclo = (chave) => chave?.replace(/-[ABC]$/, '') ?? null;
+
+const EVANGELISTAS = { Mt: 'MAT', Mc: 'MRK', Lc: 'LUK', Jo: 'JHN' };
+
+/** Início do Evangelho do dia (referência da API CNBB) → livro/capítulo/versículo do Estudo Bíblico. */
+export function inicioEvangelho(liturgia) {
+  const ref = liturgia?.leituras?.evangelho?.[0]?.referencia ?? '';
+  const m = String(ref).trim().match(/^(Mt|Mc|Lc|Jo)\s+(\d+)[,.]\s*(\d+)/);
+  return m ? { livro: EVANGELISTAS[m[1]], c: Number(m[2]), v: Number(m[3]) } : null;
+}
+
+/** Perícope do índice do livro que contém o ponto (capítulo/versículo), ou null. */
+export function escolherPericope(indice, c, v) {
+  const cmp = (a, b) => a.c - b.c || a.v - b.v;
+  const ponto = { c, v };
+  return (indice?.pericopes ?? []).find((p) => cmp(p.ini, ponto) <= 0 && cmp(ponto, p.fim) <= 0) ?? null;
+}
+
+const MAX_CORPO_REFLEXAO = 190;
+const cortar = (texto, max) => (texto.length <= max ? texto : `${texto.slice(0, max - 1).trimEnd()}…`);
+
+/**
+ * Aviso da Reflexão a partir da Lectio escrita (focos/perguntas) ou do estudo
+ * da perícope do Evangelho (lectio_divina), como vêm do Estudo Bíblico.
+ * Corpo: frase-foco entre aspas + referência + primeira pergunta.
+ * Toque abre a Lectio completa lá, na data local do aparelho.
+ */
+export function montarAvisoReflexao(fonte, data) {
+  const foco = fonte?.focos?.[0] ?? fonte?.lectio_divina?.contemplatio_foco;
+  const pergunta = (fonte?.perguntas ?? fonte?.lectio_divina?.meditatio_perguntas ?? [])[0];
+  const texto = (foco?.texto ?? '').trim();
+  if (!texto || !data) return null;
+  const ref = (foco?.ref ?? '').trim();
+  let corpo = `“${texto}”${ref ? ` (${ref})` : ''}`;
+  if (pergunta?.trim()) corpo += ` — ${pergunta.trim()}`;
+  if (corpo.length > MAX_CORPO_REFLEXAO) {
+    // Corta a pergunta primeiro; se ainda não couber, corta o foco mantendo a referência.
+    const base = `“${texto}”${ref ? ` (${ref})` : ''}`;
+    corpo = pergunta?.trim() && base.length < MAX_CORPO_REFLEXAO - 20
+      ? `${base} — ${cortar(pergunta.trim(), MAX_CORPO_REFLEXAO - base.length - 3)}`
+      : `“${cortar(texto, MAX_CORPO_REFLEXAO - (ref ? ref.length + 5 : 2))}”${ref ? ` (${ref})` : ''}`;
+  }
+  return {
+    title: 'Reflexão do dia',
+    body: corpo,
+    url: `${URL_ESTUDO_BIBLICO}#/hoje/${data}/lectio`,
+    tipo: 'reflexao',
+    data,
+  };
+}
+
 /** Valida/normaliza as preferências vindas do cliente. Retorna null se inválidas. */
 export function normalizarPrefsServidor(prefs) {
   if (!prefs || typeof prefs !== 'object') return null;
   const santoHora = prefs.santoHora ?? '07:00';
+  // Preferência antiga, sem o campo novo, ganha o padrão: ligada às 12:00.
+  const reflexaoHora = prefs.reflexaoHora ?? '12:00';
   const evangelhoHora = prefs.evangelhoHora ?? '18:00';
-  if (!horaValida(santoHora) || !horaValida(evangelhoHora)) return null;
+  if (!horaValida(santoHora) || !horaValida(reflexaoHora) || !horaValida(evangelhoHora)) return null;
   return {
     santo_ativo: prefs.santo !== false,
     santo_hora: santoHora,
+    reflexao_ativo: prefs.reflexao !== false,
+    reflexao_hora: reflexaoHora,
     evangelho_ativo: prefs.evangelho !== false,
     evangelho_hora: evangelhoHora,
     nao_avisar_se_abriu: prefs.naoAvisarSeAbriu !== false,

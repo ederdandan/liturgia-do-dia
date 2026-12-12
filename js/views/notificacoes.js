@@ -1,10 +1,12 @@
-// Folha "Notificações" (menu ⋮): ativar, tipos (santo/Evangelho), horários e teste.
-// Padrões: santo às 07:00, Evangelho às 18:00, sem avisar se já abriu o app no dia.
+// Folha "Notificações" (menu ⋮): ativar, tipos (santo/Reflexão/Evangelho), horários e teste.
+// Padrões: santo às 07:00, Reflexão às 12:00, Evangelho às 18:00 — cada tipo com
+// chave e horário próprios — sem avisar se já abriu o app no dia.
 
 import { escaparHtml } from '../utils/sanitize.js';
 
 const ATALHOS = {
   santoHora: ['06:00', '07:00', '08:00'],
+  reflexaoHora: ['06:00', '12:00', '21:00'],
   evangelhoHora: ['12:00', '18:00', '21:00'],
 };
 
@@ -59,13 +61,19 @@ export function renderNotificacoes(estado, mensagem = '') {
       ${mensagem ? `<p class="aviso-notif" role="status">${escaparHtml(mensagem)}</p>` : ''}
 
       ${chave('ativado', 'Ativar notificações',
-        'Avisos diários do santo e das leituras, nos horários abaixo.',
+        'Avisos diários do santo, da reflexão e das leituras, nos horários abaixo.',
         prefs.ativado, bloqueado)}
 
       ${linhaTipo({
         nome: 'santo', horaNome: 'santoHora', rotulo: 'Santo do dia',
         descricao: 'Santo, festa ou solenidade do dia, com a cor litúrgica.',
         ligada: prefs.santo, hora: prefs.santoHora, bloqueado: false,
+      })}
+
+      ${linhaTipo({
+        nome: 'reflexao', horaNome: 'reflexaoHora', rotulo: 'Reflexão do dia',
+        descricao: 'Frase e pergunta da Lectio do dia, do Estudo Bíblico. Ao tocar, abre a reflexão completa lá.',
+        ligada: prefs.reflexao, hora: prefs.reflexaoHora, bloqueado: false,
       })}
 
       ${linhaTipo({
@@ -87,6 +95,8 @@ export function renderNotificacoes(estado, mensagem = '') {
       <p class="text-xs text-suave">
         Sem conta e sem dados pessoais: o servidor guarda só a inscrição deste aparelho
         e as suas preferências de horário. Ao desativar, a inscrição é apagada.
+        A reflexão vem do Estudo Bíblico (mesmo autor), preparada com auxílio
+        de IA e ainda sem revisão, como o app de lá avisa.
         Os avisos chegam por volta do horário escolhido, no fuso do aparelho.
       </p>
     </form>`;

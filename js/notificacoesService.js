@@ -1,6 +1,7 @@
 // Notificações diárias (push): permissão, assinatura, preferências e ping de abertura.
 //
-// - Padrões aprovados: santo do dia às 07:00, Evangelho/leituras às 18:00,
+// - Padrões aprovados: santo do dia às 07:00, Reflexão do dia às 12:00
+//   (Lectio do Estudo Bíblico) e Evangelho/leituras às 18:00,
 //   sem avisar se a pessoa já abriu o app no dia. Tudo ajustável na folha.
 // - Sem conta: o aparelho gera um token aleatório guardado só nele; o servidor
 //   guarda apenas o hash e a inscrição push. Endpoint sozinho não autoriza nada.
@@ -14,6 +15,8 @@ export const PADROES = {
   ativado: false,
   santo: true,
   santoHora: '07:00',
+  reflexao: true,
+  reflexaoHora: '12:00',
   evangelho: true,
   evangelhoHora: '18:00',
   naoAvisarSeAbriu: true,
@@ -33,6 +36,9 @@ export function normalizarPrefs(brutas) {
     ativado: p.ativado === true,
     santo: p.santo !== false,
     santoHora: horaValida(p.santoHora) ? p.santoHora : PADROES.santoHora,
+    // Preferência antiga, sem o campo novo, ganha o padrão: ligada às 12:00.
+    reflexao: p.reflexao !== false,
+    reflexaoHora: horaValida(p.reflexaoHora) ? p.reflexaoHora : PADROES.reflexaoHora,
     evangelho: p.evangelho !== false,
     evangelhoHora: horaValida(p.evangelhoHora) ? p.evangelhoHora : PADROES.evangelhoHora,
     naoAvisarSeAbriu: p.naoAvisarSeAbriu !== false,
@@ -193,13 +199,13 @@ export async function desativarNotificacoes() {
 }
 
 /** Push de teste só para este aparelho. */
-export async function testarNotificacao() {
+export async function testarNotificacao(tipo) {
   if (!backendConfigurado()) throw new Error('O serviço de notificações ainda está sendo ligado.');
   if (!lerPrefs().ativado) throw new Error('Ative as notificações primeiro.');
   const registro = await registroSW();
   const inscricao = await registro.pushManager.getSubscription();
   if (!inscricao) throw new Error('Este aparelho ainda não está inscrito. Desative e ative de novo.');
-  return chamarServidor('teste', { endpoint: inscricao.endpoint });
+  return chamarServidor('teste', { endpoint: inscricao.endpoint, ...(tipo ? { tipo } : {}) });
 }
 
 /**

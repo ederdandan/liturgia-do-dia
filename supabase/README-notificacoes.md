@@ -46,6 +46,10 @@ curl -X POST 'https://<ref-do-projeto>.supabase.co/functions/v1/notificacoes' \
 2. **Enviar notificação de teste** chega e abre o app ao tocar.
 3. Mudar o horário do santo para daqui a ~20 minutos, fechar o app e aguardar
    (o cron roda a cada 15 min, então o aviso chega por volta do horário).
+   Repetir com a Reflexão (12:00 por padrão): o aviso traz a frase-foco e a
+   pergunta da Lectio do Estudo Bíblico e, ao tocar, abre a reflexão completa
+   lá. Conferir também que desligar/mudar o horário de um tipo não afeta os
+   outros dois.
 4. Supressão: com “Não avisar se eu já abri o app hoje” ligado, abrir o app
    antes do horário do Evangelho e confirmar que o aviso não vem.
 5. Desligar um tipo (só o outro continua) e desligar tudo (param os avisos e
@@ -57,5 +61,8 @@ curl -X POST 'https://<ref-do-projeto>.supabase.co/functions/v1/notificacoes' \
 - Celular desligado/sem rede: o push espera até 3h (TTL) e depois expira.
 - Se a Liturgia Diária API cair na janela do aviso, aquele aviso é pulado
   (tenta de novo nas janelas seguintes dentro de 3h) — melhor não mandar do
-  que mandar leitura errada.
+  que mandar leitura errada. Vale o mesmo para a Reflexão: ela é lida direto
+  do Estudo Bíblico publicado (ederdandan.github.io/estudo-biblico-catolico)
+  na hora do envio, sem cópia neste repo; se a fonte não responder ou não
+  tiver o conteúdo do dia, o aviso é pulado. Alterar o texto lá reflete aqui.
 - Plano gratuito: conferir os limites do projeto antes de divulgar em larga escala.

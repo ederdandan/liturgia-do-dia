@@ -46,6 +46,10 @@ export function renderFontes(usadas = {}) {
       item('Meditação com a liturgia',
         'Reserva: reúne as antífonas e a oração do dia quando o comentário está indisponível.',
         usadas.reflexao === 'liturgia-api'),
+      item(link('https://ederdandan.github.io/estudo-biblico-catolico/', 'Estudo Bíblico Católico'),
+        'A notificação “Reflexão do dia” lê a Lectio do dia direto desse app, do mesmo autor, ' +
+        'na hora do envio (sem cópia aqui). O conteúdo é preparado com auxílio de IA e ainda ' +
+        'sem revisão, como o app de lá avisa; ao tocar no aviso, a reflexão completa abre lá.'),
     ]],
     ['Catena Aurea', [
       item(link(usadas.catena?.link || 'https://catenaaurea.com.br', 'Projeto Catena Áurea (catenaaurea.com.br)'),

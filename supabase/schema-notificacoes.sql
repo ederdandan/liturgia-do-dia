@@ -11,6 +11,8 @@ create table if not exists public.push_inscricoes (
   fuso text not null default 'America/Sao_Paulo',
   santo_ativo boolean not null default true,
   santo_hora text not null default '07:00' check (santo_hora ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  reflexao_ativo boolean not null default true,
+  reflexao_hora text not null default '12:00' check (reflexao_hora ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
   evangelho_ativo boolean not null default true,
   evangelho_hora text not null default '18:00' check (evangelho_hora ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
   nao_avisar_se_abriu boolean not null default true,
@@ -24,7 +26,7 @@ create index if not exists push_inscricoes_token_idx on public.push_inscricoes (
 create table if not exists public.push_envios (
   id uuid primary key default gen_random_uuid(),
   inscricao_id uuid not null references public.push_inscricoes (id) on delete cascade,
-  tipo text not null check (tipo in ('santo', 'evangelho')),
+  tipo text not null check (tipo in ('santo', 'reflexao', 'evangelho')),
   data_local date not null,
   enviado_em timestamptz not null default now(),
   unique (inscricao_id, tipo, data_local)

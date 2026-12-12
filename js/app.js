@@ -377,11 +377,11 @@ function iniciarFolhaNotificacoes() {
           registrar('notificacoes-desativou', 'Desativou as notificações');
           mostrar('Notificações desativadas e inscrição apagada.');
         }
-      } else if (['santo', 'evangelho', 'naoAvisarSeAbriu'].includes(campo.name)) {
+      } else if (['santo', 'reflexao', 'evangelho', 'naoAvisarSeAbriu'].includes(campo.name)) {
         await atualizarPrefs({ [campo.name]: campo.checked });
         registrar(`notificacoes-${campo.name}-${campo.checked ? 'ligou' : 'desligou'}`, 'Ajustou as notificações');
         mostrar();
-      } else if (['santoHora', 'evangelhoHora'].includes(campo.name) && campo.value) {
+      } else if (['santoHora', 'reflexaoHora', 'evangelhoHora'].includes(campo.name) && campo.value) {
         await atualizarPrefs({ [campo.name]: campo.value });
         registrar('notificacoes-horario', 'Mudou o horário de um aviso');
         mostrar();

@@ -1,5 +1,8 @@
 // Edge Function: notificações diárias do Liturgia do Dia (santo 07:00,
-// Evangelho/leituras 18:00 por padrão, horários ajustáveis por aparelho).
+// Reflexão do dia 12:00 e Evangelho/leituras 18:00 por padrão, cada tipo com
+// chave e horário próprios por aparelho). A Reflexão é lida direto da fonte
+// publicada do Estudo Bíblico (mesmo autor) na hora do envio, sem cópia aqui:
+// Lectio escrita da celebração ou, sem ela, estudo da perícope do Evangelho.
 //
 // COMO PUBLICAR: ver supabase/README-notificacoes.md (projeto Supabase novo,
 // só deste app; função com "Verify JWT" DESLIGADO, pois não há login — a
@@ -21,8 +24,9 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import {
-  avisosDevidos, montarAvisoSanto, montarAvisoEvangelho,
-  normalizarPrefsServidor, fusoValido, TTL_SEG,
+  avisosDevidos, montarAvisoSanto, montarAvisoEvangelho, montarAvisoReflexao,
+  chaveLectio, chaveLectioSemCiclo, inicioEvangelho, escolherPericope,
+  normalizarPrefsServidor, fusoValido, partesLocais, URL_ESTUDO_BIBLICO, TTL_SEG,
 } from './logica.js';
 
 const ORIGENS = ['https://ederdandan.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
@@ -39,6 +43,7 @@ const json = (req: Request, obj: unknown, status = 200) =>
 type Inscricao = {
   id: string; endpoint: string; p256dh: string; auth: string; token_hash: string;
   fuso: string; santo_ativo: boolean; santo_hora: string;
+  reflexao_ativo: boolean; reflexao_hora: string;
   evangelho_ativo: boolean; evangelho_hora: string;
   nao_avisar_se_abriu: boolean; ultimo_acesso_data: string | null;
 };
@@ -74,7 +79,41 @@ async function conteudoDoDia(data: string, cache: Map<string, unknown>) {
     ]);
     cache.set(data, { liturgia, santo: Array.isArray(santos?.data) ? santos.data[0] : null });
   }
-  return cache.get(data) as { liturgia: unknown; santo: unknown };
+  return cache.get(data) as { liturgia: any; santo: unknown };
+}
+
+/**
+ * Fonte da Reflexão do dia no Estudo Bíblico (busca uma vez por data):
+ * 1) Lectio escrita da celebração (data/lectio/{chave}.json, com fallback
+ *    sem o sufixo do ciclo); 2) estudo da perícope do Evangelho do dia.
+ * Fonte fora do ar ou sem conteúdo → null (aviso pulado, tenta na janela).
+ */
+async function fonteReflexao(data: string, liturgia: any, cache: Map<string, unknown>) {
+  const chaveCache = `reflexao:${data}`;
+  if (!cache.has(chaveCache)) {
+    let fonte = null;
+    const chave = chaveLectio(liturgia?.liturgia, data);
+    if (chave) {
+      fonte = await buscarJson(`${URL_ESTUDO_BIBLICO}data/lectio/${chave}.json`, 5000);
+      const semCiclo = chaveLectioSemCiclo(chave);
+      if (!fonte && semCiclo !== chave) {
+        fonte = await buscarJson(`${URL_ESTUDO_BIBLICO}data/lectio/${semCiclo}.json`, 5000);
+      }
+    }
+    if (!fonte) {
+      const inicio = inicioEvangelho(liturgia);
+      if (inicio) {
+        const indice = await buscarJson(`${URL_ESTUDO_BIBLICO}data/estudo/${inicio.livro}/index.json`, 5000);
+        const pericope = escolherPericope(indice, inicio.c, inicio.v);
+        if (pericope) {
+          fonte = await buscarJson(
+            `${URL_ESTUDO_BIBLICO}data/estudo/${inicio.livro}/${pericope.ini.c}.${pericope.ini.v}.json`, 5000);
+        }
+      }
+    }
+    cache.set(chaveCache, fonte);
+  }
+  return cache.get(chaveCache);
 }
 
 Deno.serve(async (req) => {
@@ -138,7 +177,9 @@ Deno.serve(async (req) => {
         const { liturgia, santo } = await conteudoDoDia(data, cacheConteudo);
         const aviso = tipo === 'santo'
           ? montarAvisoSanto(liturgia, santo, data)
-          : montarAvisoEvangelho(liturgia, data);
+          : tipo === 'reflexao'
+            ? montarAvisoReflexao(await fonteReflexao(data, liturgia, cacheConteudo), data)
+            : montarAvisoEvangelho(liturgia, data);
         if (!aviso) { pulados++; continue; } // fonte caiu: tenta na próxima janela
 
         // Deduplicação: a linha única (inscrição, tipo, dia) é a trava.
@@ -211,11 +252,22 @@ Deno.serve(async (req) => {
   if (acao === 'teste') {
     if (!inscricao) return json(req, { erro: 'Inscrição não encontrada.' }, 404);
     try {
-      await enviarPush(inscricao, {
+      // { tipo: 'reflexao' } testa o aviso real da Reflexão de hoje neste aparelho.
+      let avisoTeste: Record<string, unknown> = {
         title: 'Liturgia do Dia',
         body: 'Notificação de teste: está tudo funcionando neste aparelho.',
         url: './', tipo: 'teste', data: new Date().toISOString().slice(0, 10),
-      });
+      };
+      if (corpo.tipo === 'reflexao') {
+        const hoje = partesLocais(new Date(), inscricao.fuso)?.data;
+        const { liturgia } = hoje ? await conteudoDoDia(hoje, new Map()) : { liturgia: null };
+        const real = hoje
+          ? montarAvisoReflexao(await fonteReflexao(hoje, liturgia, new Map()), hoje)
+          : null;
+        if (!real) return json(req, { erro: 'A reflexão de hoje não está disponível na fonte.' }, 502);
+        avisoTeste = real;
+      }
+      await enviarPush(inscricao, avisoTeste);
       return json(req, { ok: true });
     } catch (e) {
       if (e?.statusCode === 404 || e?.statusCode === 410) {

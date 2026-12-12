@@ -129,8 +129,14 @@ self.addEventListener('notificationclick', (e) => {
   const destino = new URL(e.notification.data?.url || './', self.location.href).href;
   e.waitUntil((async () => {
     const janelas = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const aberta = janelas.find((c) => new URL(c.url).origin === self.location.origin);
-    if (aberta) {
+    // Só reaproveita janela DESTE app: a Reflexão abre o Estudo Bíblico (outro
+    // caminho no mesmo domínio) em janela nova, sem tirar a pessoa daqui.
+    const base = new URL('./', self.location.href).pathname;
+    const aberta = janelas.find((c) => {
+      const u = new URL(c.url);
+      return u.origin === self.location.origin && u.pathname.startsWith(base);
+    });
+    if (aberta && new URL(destino).pathname.startsWith(base)) {
       await aberta.focus();
       if (aberta.url !== destino && 'navigate' in aberta) await aberta.navigate(destino).catch(() => {});
     } else {
