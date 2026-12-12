@@ -19,4 +19,4 @@ binding = "DB"
 database_name = "liturgia-notificacoes"
 # Preencher com o database_id que o `wrangler d1 create liturgia-notificacoes`
 # mostrar no deploy (é um identificador, não um segredo).
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "7d93992b-b227-43d1-b26f-4450fbdd4d65"
