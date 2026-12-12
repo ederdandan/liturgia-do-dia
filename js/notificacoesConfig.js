@@ -1,9 +1,8 @@
-// Endereço do servidor de notificações (Cloudflare Worker, ver cloudflare/).
+// Endereço do servidor de notificações: Edge Function liturgia-notificacoes
+// no projeto Supabase do Ministério Sagrada Família (compartilhado, com
+// namespace liturgia_* próprio — ver supabase/README-notificacoes.md).
 //
-// PREENCHER quando o Worker for publicado (deploy com login do Eder):
-//   export const URL_NOTIFICACOES = 'https://liturgia-notificacoes.<subdominio>.workers.dev';
-//
-// Enquanto estiver vazio, a folha de ajustes mostra que o serviço está sendo
-// ligado e o resto do app funciona normalmente. Nenhuma chave vai aqui:
-// a chave pública VAPID é buscada no servidor e a privada nunca sai dele.
-export const URL_NOTIFICACOES = '';
+// Nenhuma chave vai aqui: a chave pública VAPID é buscada no servidor e a
+// privada nunca sai dele. Se um dia o backend mudar de projeto, é só trocar
+// esta URL (vazio = serviço desligado, a folha avisa e o app funciona normal).
+export const URL_NOTIFICACOES = 'https://dserlvoczufaiiapixst.supabase.co/functions/v1/liturgia-notificacoes';

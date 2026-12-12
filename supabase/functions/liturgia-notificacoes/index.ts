@@ -4,12 +4,17 @@
 // publicada do Estudo Bíblico (mesmo autor) na hora do envio, sem cópia aqui:
 // Lectio escrita da celebração ou, sem ela, estudo da perícope do Evangelho.
 //
-// ARQUIVADO (12/12/2026): o backend vigente é o Cloudflare Worker em
-// cloudflare/ — o plano gratuito do Supabase já tinha 2 projetos ativos.
-// Este arquivo fica só como referência histórica; não publicar.
+// ONDE RODA (decisão de Eder, 12/12/2026): no projeto Supabase EXISTENTE do
+// Ministério Sagrada Família (ref dserlvoczufaiiapixst), compartilhado — o
+// plano gratuito já tinha 2 projetos ativos e não cabia um projeto novo.
+// Para nunca colidir com o Sagrada Família (que já tem app_config,
+// push_envios, push_subscriptions e a função lembrete-missa), TUDO daqui tem
+// namespace próprio: tabelas liturgia_*, função liturgia-notificacoes, cron
+// liturgia-notificacoes e segredos LITURGIA_*. Nada daqui lê ou altera
+// tabelas/funções do Sagrada Família.
 //
-// COMO PUBLICAR (referência): ver supabase/README-notificacoes.md (projeto Supabase novo,
-// só deste app; função com "Verify JWT" DESLIGADO, pois não há login — a
+// COMO PUBLICAR: ver supabase/README-notificacoes.md (função com
+// "Verify JWT" DESLIGADO / --no-verify-jwt, pois não há login — a
 // autorização é o token do aparelho, guardado só como hash).
 //
 // ROTAS:
@@ -23,7 +28,8 @@
 //
 // Segurança: endpoint sozinho não autoriza nada — toda rota do aparelho exige
 // o token gerado nele, conferido pelo hash. Nenhum segredo fica no repo:
-// CRON_SECRET é segredo da função e a chave privada VAPID vive em app_config.
+// LITURGIA_CRON_SECRET é segredo da função e a chave privada VAPID vive em
+// liturgia_app_config (não confundir com o app_config do Sagrada Família).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
@@ -31,7 +37,7 @@ import {
   avisosDevidos, montarAvisoSanto, montarAvisoEvangelho, montarAvisoReflexao,
   chaveLectio, chaveLectioSemCiclo, inicioEvangelho, escolherPericope,
   normalizarPrefsServidor, fusoValido, partesLocais, URL_ESTUDO_BIBLICO, TTL_SEG,
-} from '../../../cloudflare/src/logica.js';
+} from './logica.js';
 
 const ORIGENS = ['https://ederdandan.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const cors = (req: Request) => ({
@@ -126,10 +132,18 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   const chavesVapid = async () => {
-    const { data } = await sb.from('app_config').select('valor').eq('chave', 'vapid').maybeSingle();
+    const { data } = await sb.from('liturgia_app_config').select('valor').eq('chave', 'vapid').maybeSingle();
     if (data?.valor) return JSON.parse(data.valor);
     const par = webpush.generateVAPIDKeys();
-    await sb.from('app_config').upsert({ chave: 'vapid', valor: JSON.stringify(par) });
+    // Insert (não upsert): se duas primeiras chamadas correrem juntas, a
+    // perdedora relê o par gravado em vez de trocar a chave já entregue.
+    const { error } = await sb.from('liturgia_app_config')
+      .insert({ chave: 'vapid', valor: JSON.stringify(par) });
+    if (error) {
+      const { data: gravado } = await sb.from('liturgia_app_config')
+        .select('valor').eq('chave', 'vapid').maybeSingle();
+      if (gravado?.valor) return JSON.parse(gravado.valor);
+    }
     return par;
   };
 
@@ -145,7 +159,7 @@ Deno.serve(async (req) => {
   const enviarPush = async (ins: Inscricao, aviso: Record<string, unknown>) => {
     const chaves = await chavesVapid();
     webpush.setVapidDetails(
-      Deno.env.get('VAPID_SUBJECT') || 'mailto:catequeseemcancao@gmail.com',
+      Deno.env.get('LITURGIA_VAPID_SUBJECT') || 'mailto:catequeseemcancao@gmail.com',
       chaves.publicKey, chaves.privateKey,
     );
     await webpush.sendNotification(
@@ -157,7 +171,7 @@ Deno.serve(async (req) => {
 
   // ===== Envio agendado (pg_cron) =====
   if (acao === 'agendado') {
-    const segredo = Deno.env.get('CRON_SECRET');
+    const segredo = Deno.env.get('LITURGIA_CRON_SECRET');
     if (!segredo || req.headers.get('x-cron-secret') !== segredo) {
       return json(req, { erro: 'Não autorizado.' }, 401);
     }
@@ -166,7 +180,7 @@ Deno.serve(async (req) => {
 
     const inscricoes: Inscricao[] = [];
     for (let de = 0; ; de += 1000) {
-      const { data, error } = await sb.from('push_inscricoes').select('*').range(de, de + 999);
+      const { data, error } = await sb.from('liturgia_push_inscricoes').select('*').range(de, de + 999);
       if (error) return json(req, { erro: 'Falha ao ler inscrições.' }, 500);
       inscricoes.push(...(data ?? []));
       if (!data || data.length < 1000) break;
@@ -187,7 +201,7 @@ Deno.serve(async (req) => {
         if (!aviso) { pulados++; continue; } // fonte caiu: tenta na próxima janela
 
         // Deduplicação: a linha única (inscrição, tipo, dia) é a trava.
-        const { error: dup } = await sb.from('push_envios')
+        const { error: dup } = await sb.from('liturgia_push_envios')
           .insert({ inscricao_id: ins.id, tipo, data_local: data });
         if (dup) { pulados++; continue; }
 
@@ -196,11 +210,11 @@ Deno.serve(async (req) => {
           enviados++;
         } catch (e) {
           if (e?.statusCode === 404 || e?.statusCode === 410) {
-            await sb.from('push_inscricoes').delete().eq('id', ins.id); // envios caem em cascata
+            await sb.from('liturgia_push_inscricoes').delete().eq('id', ins.id); // envios caem em cascata
             removidos++;
           } else {
             // Não foi aceito pelo serviço de push: libera para tentar de novo.
-            await sb.from('push_envios').delete()
+            await sb.from('liturgia_push_envios').delete()
               .eq('inscricao_id', ins.id).eq('tipo', tipo).eq('data_local', data);
             pulados++;
           }
@@ -224,12 +238,12 @@ Deno.serve(async (req) => {
       || typeof p256dh !== 'string' || typeof auth !== 'string' || !prefs || !fusoValido(corpo.fuso)) {
       return json(req, { erro: 'Inscrição ou preferências inválidas.' }, 400);
     }
-    const { data: existente } = await sb.from('push_inscricoes')
+    const { data: existente } = await sb.from('liturgia_push_inscricoes')
       .select('id, token_hash').eq('endpoint', endpoint).maybeSingle();
     if (existente && existente.token_hash !== tokenHash) {
       return json(req, { erro: 'Esta inscrição pertence a outro aparelho.' }, 403);
     }
-    const { error } = await sb.from('push_inscricoes').upsert({
+    const { error } = await sb.from('liturgia_push_inscricoes').upsert({
       endpoint, p256dh, auth, token_hash: tokenHash, fuso: corpo.fuso,
       ...prefs, atualizado_em: new Date().toISOString(),
     }, { onConflict: 'endpoint' });
@@ -238,7 +252,7 @@ Deno.serve(async (req) => {
   }
 
   // Daqui em diante, a inscrição é localizada pelo token (+ endpoint, se vier).
-  let consulta = sb.from('push_inscricoes').select('*').eq('token_hash', tokenHash);
+  let consulta = sb.from('liturgia_push_inscricoes').select('*').eq('token_hash', tokenHash);
   if (typeof corpo.endpoint === 'string') consulta = consulta.eq('endpoint', corpo.endpoint);
   const { data: minhas } = await consulta;
   const inscricao = (minhas ?? [])[0] as Inscricao | undefined;
@@ -247,7 +261,7 @@ Deno.serve(async (req) => {
     if (!inscricao) return json(req, { erro: 'Inscrição não encontrada.' }, 404);
     const data = typeof corpo.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(corpo.data) ? corpo.data : null;
     if (!data) return json(req, { erro: 'Data inválida.' }, 400);
-    await sb.from('push_inscricoes')
+    await sb.from('liturgia_push_inscricoes')
       .update({ ultimo_acesso_data: data, atualizado_em: new Date().toISOString() })
       .eq('token_hash', tokenHash);
     return json(req, { ok: true });
@@ -275,7 +289,7 @@ Deno.serve(async (req) => {
       return json(req, { ok: true });
     } catch (e) {
       if (e?.statusCode === 404 || e?.statusCode === 410) {
-        await sb.from('push_inscricoes').delete().eq('id', inscricao.id);
+        await sb.from('liturgia_push_inscricoes').delete().eq('id', inscricao.id);
         return json(req, { erro: 'A inscrição expirou. Desative e ative de novo.' }, 410);
       }
       return json(req, { erro: 'O serviço de push recusou o teste.' }, 502);
@@ -283,7 +297,7 @@ Deno.serve(async (req) => {
   }
 
   if (acao === 'desativar') {
-    await sb.from('push_inscricoes').delete().eq('token_hash', tokenHash);
+    await sb.from('liturgia_push_inscricoes').delete().eq('token_hash', tokenHash);
     return json(req, { ok: true });
   }
 

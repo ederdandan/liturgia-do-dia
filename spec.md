@@ -57,7 +57,7 @@ Desenvolver uma aplicação web estática, minimalista e responsiva para leitura
 * **Seletor de Datas:** Botões dia anterior/próximo + date picker discreto. A data fica na URL (`#2026-11-04`) para o botão Voltar durante o uso.
 * **Ao abrir:** o app sempre começa na aba **Liturgia** com a data de **hoje** (a data da URL e a última aba não são lembradas). Voltar ao app depois de 30 min em segundo plano conta como reabrir, exceto se a leitura em voz alta estiver tocando. Atalhos do ícone (`?aba=santo`) continuam valendo.
 * **Voz da leitura** (menu ⋮): a leitura em voz alta usa as vozes do próprio aparelho (Web Speech API, grátis, sem servidor). A folha permite escolher a voz (só as em português do aparelho, pt-BR primeiro; "Automática" escolhe a melhor), a velocidade (0,7× a 1,5×; padrão 0,95×) e o tom (grave ↔ agudo; algumas vozes do Android ignoram). Botão "Testar" e "Restaurar o padrão"; ao soltar um controle, toca uma frase de exemplo. Guardado em `localStorage` (`pref:voz-leitura`); vale a partir da próxima frase. Item oculto se o navegador não tiver síntese de voz. Vozes melhores (geradas na nuvem ou no navegador) ficaram para depois.
-* **Notificações diárias** (menu ⋮, revisão 4, 12/12/2026): push para quem ativou nos ajustes (instalar não basta; no iPhone exige PWA na tela de início, iOS 16.4+). Padrões ao habilitar: **santo do dia às 07:00** (nome/celebração, grau e cor; toque abre a aba Santo), **Reflexão do dia às 12:00** (frase-foco e pergunta da Lectio do Estudo Bíblico, lida direto da fonte publicada na hora do envio, sem cópia; toque abre a Lectio completa lá) e **Evangelho/leituras às 18:00** (referências; toque abre a Liturgia), cada tipo com chave liga/desliga e seletor de horário próprios no fuso do aparelho (desligar/mudar um não afeta os outros), mais a chave "Não avisar se eu já abri o app hoje" (ligada por padrão) e botão de teste. Sem conta: token aleatório do aparelho (servidor guarda só o hash), preferências em `localStorage` (`pref:notificacoes`) e no servidor. Envio por Cloudflare Worker gratuito com banco D1 (`cloudflare/` no repo; desenho anterior em Supabase arquivado em `supabase/` porque o plano gratuito já tinha 2 projetos ativos) com cron trigger a cada 15 min, deduplicação 1 aviso/tipo/dia local, TTL de 3h e conteúdo da Liturgia Diária API (+ descrição do santo via Evangelizo; Reflexão via Estudo Bíblico — Lectio escrita da celebração ou estudo da perícope do Evangelho —, conteúdo preparado com auxílio de IA ainda sem revisão, como o app de lá avisa); se a fonte cair na janela, o aviso é pulado. Endereço do servidor em `js/notificacoesConfig.js` (vazio = serviço ainda não ligado, folha avisa e o app funciona normal).
+* **Notificações diárias** (menu ⋮, revisão 4, 12/12/2026): push para quem ativou nos ajustes (instalar não basta; no iPhone exige PWA na tela de início, iOS 16.4+). Padrões ao habilitar: **santo do dia às 07:00** (nome/celebração, grau e cor; toque abre a aba Santo), **Reflexão do dia às 12:00** (frase-foco e pergunta da Lectio do Estudo Bíblico, lida direto da fonte publicada na hora do envio, sem cópia; toque abre a Lectio completa lá) e **Evangelho/leituras às 18:00** (referências; toque abre a Liturgia), cada tipo com chave liga/desliga e seletor de horário próprios no fuso do aparelho (desligar/mudar um não afeta os outros), mais a chave "Não avisar se eu já abri o app hoje" (ligada por padrão) e botão de teste. Sem conta: token aleatório do aparelho (servidor guarda só o hash), preferências em `localStorage` (`pref:notificacoes`) e no servidor. Envio pela Edge Function `liturgia-notificacoes` no projeto Supabase compartilhado do Ministério Sagrada Família (decisão de 12/12/2026: o plano gratuito já tinha 2 projetos ativos; tudo com namespace `liturgia_*` para não colidir com as tabelas/função dele — ver `supabase/README-notificacoes.md`) com pg_cron a cada 15 min, deduplicação 1 aviso/tipo/dia local, TTL de 3h e conteúdo da Liturgia Diária API (+ descrição do santo via Evangelizo; Reflexão via Estudo Bíblico — Lectio escrita da celebração ou estudo da perícope do Evangelho —, conteúdo preparado com auxílio de IA ainda sem revisão, como o app de lá avisa); se a fonte cair na janela, o aviso é pulado. Endereço do servidor em `js/notificacoesConfig.js` (URL da função; vazio desligaria o serviço e a folha avisaria, com o app funcionando normal).
 * **Controles de Leitura:**
   * Alternador de Tema (Claro / Escuro / Sépia).
   * Ajuste de Tamanho de Fonte ($A^-$ / $A^+$).
@@ -212,7 +212,7 @@ Um arquivo **por capítulo** (`data/catena/{Mt,Mc,Lc,Jo}/{capitulo}.json`, 89 ar
 │   │   ├── evangelizo.js       # Evangelizo → modelo interno
 │   │   └── wikipedia.js        # Wikipedia → santo
 │   ├── catenaService.js        # Parser de referências bíblicas + busca por sobreposição
-│   ├── notificacoesConfig.js   # Endereço do servidor de notificações (vazio = não ligado)
+│   ├── notificacoesConfig.js   # URL da função liturgia-notificacoes (vazio = desligado)
 │   ├── notificacoesService.js  # Push: permissão, assinatura, preferências, ping de abertura
 │   ├── catecismoService.js     # Catecismo do dia: tempo/celebração + citações das leituras
 │   ├── uiService.js            # Temas, abas, preferências, skeletons, erros
@@ -223,12 +223,11 @@ Um arquivo **por capítulo** (`data/catena/{Mt,Mc,Lc,Jo}/{capitulo}.json`, 89 ar
 │   ├── catena/                 # {Mt,Mc,Lc,Jo}/{capitulo}.json + indice.json
 │   ├── catecismo-citacoes.json # {"Lc/1": [[§, [versículos], "Lc 1, 38"], …]} (~33 KB, gerado)
 │   └── catecismo-tempos.json   # Parágrafos por celebração e tempo litúrgico (escolhidos à mão)
-├── cloudflare/                 # Backend das notificações (não vai para o Pages)
-│   ├── wrangler.toml           # Worker liturgia-notificacoes + cron */15 + binding D1
-│   ├── schema.sql              # push_inscricoes, push_envios, app_config (só o Worker acessa)
-│   ├── README-cloudflare.md    # Como fazer deploy e ligar o envio
-│   └── src/                    # index.js (rotas + scheduled), logica.js (testável), webpush.js
-├── supabase/                   # Desenho anterior, arquivado como referência (não publicar)
+├── supabase/                   # Backend das notificações (não vai para o Pages)
+│   ├── schema-notificacoes.sql # liturgia_push_inscricoes/envios, liturgia_app_config (RLS, só service_role)
+│   ├── cron-notificacoes.sql   # pg_cron */15 → função liturgia-notificacoes
+│   ├── README-notificacoes.md  # Deploy no projeto compartilhado do Sagrada Família
+│   └── functions/liturgia-notificacoes/  # index.ts (rotas) + logica.js (pura, testável)
 └── assets/
     └── default-saint.jpg       # Imagem clássica genérica (domínio público)
 ```

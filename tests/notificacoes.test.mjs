@@ -9,7 +9,7 @@ import {
   avisosDevidos, montarAvisoSanto, montarAvisoEvangelho, montarAvisoReflexao,
   chaveLectio, chaveLectioSemCiclo, cicloLiturgico, inicioEvangelho, escolherPericope,
   normalizarPrefsServidor, partesLocais,
-} from '../cloudflare/src/logica.js';
+} from '../supabase/functions/liturgia-notificacoes/logica.js';
 
 const inscricao = (extra = {}) => ({
   fuso: 'America/Sao_Paulo',
