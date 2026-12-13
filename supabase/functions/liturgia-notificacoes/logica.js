@@ -88,7 +88,11 @@ export function montarAvisoEvangelho(liturgia, data) {
     ...ref(leituras.evangelho).map((r) => `Evangelho ${r}`),
   ];
   if (!partes.length) return null;
-  return { title: 'Leituras de hoje', body: partes.join(' · '), url: './', tipo: 'evangelho', data };
+  // Título situa o dia ("3º Domingo do Advento — leituras de hoje") sem
+  // estourar a linha da notificação em celebrações de nome longo.
+  const nome = (liturgia?.liturgia ?? '').split(',')[0].trim();
+  const title = nome && nome.length <= 42 ? `${nome} — leituras de hoje` : 'Leituras de hoje';
+  return { title, body: partes.join(' · '), url: './', tipo: 'evangelho', data };
 }
 
 // ===== Reflexão do dia (Lectio do Estudo Bíblico, lida direto da fonte) =====

@@ -113,14 +113,21 @@ self.addEventListener('push', (e) => {
   let dados = {};
   try { dados = e.data?.json() ?? {}; } catch { dados = { body: e.data?.text() }; }
   const titulo = dados.title || 'Liturgia do Dia';
+  const ACOES = {
+    santo: 'Ver o santo',
+    reflexao: 'Ler a reflexão',
+    evangelho: 'Ver as leituras',
+  };
   e.waitUntil(self.registration.showNotification(titulo, {
     body: dados.body || 'Toque para abrir a liturgia de hoje.',
-    icon: 'assets/icons/icon-192.png',
-    badge: 'assets/icons/favicon-32.png',
+    // URL absoluta: com caminho relativo o Android às vezes mostra o ícone
+    // genérico do domínio em vez do ícone do app.
+    icon: new URL('assets/icons/icon-192.png', self.location.href).href,
+    badge: new URL('assets/icons/favicon-32.png', self.location.href).href,
     tag: dados.tipo && dados.data ? `liturgia-${dados.tipo}-${dados.data}` : 'liturgia-do-dia',
     renotify: false,
     data: { url: dados.url || './' },
-    actions: [{ action: 'abrir', title: 'Abrir' }],
+    actions: [{ action: 'abrir', title: ACOES[dados.tipo] || 'Abrir' }],
   }));
 });
 

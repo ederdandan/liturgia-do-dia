@@ -88,7 +88,24 @@ test('conteúdo das leituras: referências na ordem da missa', () => {
     },
   }, '2026-12-12');
   assert.equal(aviso.body, 'Gl 4, 4-7 · Sl 95 · Evangelho Lc 1, 39-47');
+  assert.equal(aviso.title, 'Leituras de hoje');
   assert.equal(montarAvisoEvangelho({ leituras: {} }, '2026-12-12'), null);
+  // Título situa o dia quando o nome da celebração cabe na linha.
+  const domingo = montarAvisoEvangelho({
+    liturgia: '3º Domingo do Advento',
+    leituras: { evangelho: [{ referencia: 'Jo 1, 6-8.19-28' }] },
+  }, '2026-12-13');
+  assert.equal(domingo.title, '3º Domingo do Advento — leituras de hoje');
+  const guadalupe = montarAvisoEvangelho({
+    liturgia: 'Bem-aventurada Virgem Maria de Guadalupe, Padroeira principal da América, Festa',
+    leituras: { evangelho: [{ referencia: 'Lc 1, 39-47' }] },
+  }, '2026-12-12');
+  assert.equal(guadalupe.title, 'Bem-aventurada Virgem Maria de Guadalupe — leituras de hoje');
+  const nomeLongo = montarAvisoEvangelho({
+    liturgia: 'Dedicação da Basílica de São João de Latrão, catedral do Papa em Roma, Festa',
+    leituras: { evangelho: [{ referencia: 'Jo 2, 13-22' }] },
+  }, '2026-11-09');
+  assert.equal(nomeLongo.title, 'Leituras de hoje');
 });
 
 test('cada tipo tem chave e horário próprios: desligar/mudar um não afeta os outros', () => {
