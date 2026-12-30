@@ -90,8 +90,11 @@ export function renderNotificacoes(estado, mensagem = '') {
 
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" data-notif="teste" class="btn-ouvir" ${prefs.ativado && !bloqueado ? '' : 'disabled'}>
-          Enviar notificação de teste
+          🔔 Testar notificação agora
         </button>
+        <span class="text-xs text-suave">${prefs.ativado && !bloqueado
+          ? 'Chega na hora, sem esperar o horário agendado.'
+          : 'Ative as notificações acima para poder testar.'}</span>
       </div>
 
       <p class="text-xs text-suave">
