@@ -368,8 +368,14 @@ function iniciarFolhaNotificacoes() {
     verificarInscricao().then(({ inscrito, motivo }) => {
       const atual = corpo.querySelector('#notif-status');
       if (!atual) return;
+      const prefs = estadoNotificacoes().prefs;
+      const hoje = new Date().toLocaleDateString('en-CA');
+      const suprimidoHoje = prefs.naoAvisarSeAbriu
+        && localStorage.getItem('pref:notificacoes-ultimo-acesso') === hoje;
       atual.textContent = inscrito
-        ? '✓ Inscrito neste aparelho: os avisos chegam nos horários abaixo.'
+        ? (suprimidoHoje
+          ? '✓ Inscrito neste aparelho. Mas “Não avisar se eu já abri o app hoje” está ligado e você já abriu hoje: os avisos de hoje estão suprimidos. Desligue a chave ou mude um horário para valer hoje.'
+          : '✓ Inscrito neste aparelho: os avisos chegam nos horários abaixo.')
         : motivo === 'sem-permissao'
           ? '⚠ Permissão de notificação não concedida neste aparelho.'
           : motivo === 'sem-rede'
