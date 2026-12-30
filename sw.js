@@ -124,6 +124,7 @@ self.addEventListener('push', (e) => {
     // genérico do domínio em vez do ícone do app.
     icon: new URL('assets/icons/icon-192.png', self.location.href).href,
     badge: new URL('assets/icons/favicon-32.png', self.location.href).href,
+    ...(dados.image ? { image: dados.image } : {}),
     tag: dados.tipo && dados.data ? `liturgia-${dados.tipo}-${dados.data}` : 'liturgia-do-dia',
     renotify: false,
     data: { url: dados.url || './' },
