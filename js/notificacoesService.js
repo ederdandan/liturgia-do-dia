@@ -218,9 +218,16 @@ export async function iniciarNotificacoes() {
   if (!prefs.ativado || !backendConfigurado() || !pushSuportado()) return;
   try {
     const registro = await registroSW();
-    const inscricao = await registro.pushManager.getSubscription();
-    if (!inscricao) return;
-    await enviarInscricao('atualizar', inscricao, prefs);
+    let inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao) {
+      // Auto-cura: ligado e com permissão, mas a inscrição sumiu (reinstalar,
+      // limpar dados, rotação): assina de novo e reinscreve no servidor.
+      if (Notification.permission !== 'granted') return;
+      inscricao = await assinar(registro);
+      await enviarInscricao('inscrever', inscricao, prefs);
+    } else {
+      await enviarInscricao('atualizar', inscricao, prefs);
+    }
     const hoje = hojeISO();
     if (storage()?.getItem(CHAVE_ULTIMO_PING) !== hoje) {
       await chamarServidor('abriu', { endpoint: inscricao.endpoint, data: hoje, fuso: fusoAparelho() });
@@ -228,5 +235,21 @@ export async function iniciarNotificacoes() {
     }
   } catch (e) {
     console.warn('Notificações: sincronização falhou', e);
+  }
+}
+
+/** Estado real neste aparelho, para a folha mostrar sem falhar em silêncio. */
+export async function verificarInscricao() {
+  const prefs = lerPrefs();
+  if (!pushSuportado()) return { inscrito: false, motivo: 'sem-suporte' };
+  if (Notification.permission !== 'granted') return { inscrito: false, motivo: 'sem-permissao' };
+  try {
+    const registro = await registroSW();
+    const inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao) return { inscrito: false, motivo: 'sem-inscricao' };
+    const resp = await chamarServidor('status', { endpoint: inscricao.endpoint });
+    return { inscrito: resp.inscrito === true, motivo: resp.inscrito ? 'ok' : 'servidor-sem-registro' };
+  } catch {
+    return { inscrito: false, motivo: 'sem-rede' };
   }
 }

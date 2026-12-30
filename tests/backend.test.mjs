@@ -57,7 +57,7 @@ test('cron próprio a cada 15 min apontando para a função, segredo só placeho
   assert.match(cron, /'<LITURGIA_CRON_SECRET>'/);
 });
 
-test('app ligado no endereço da função', () => {
+test('app ligado na Central de Avisos (Cloudflare)', () => {
   assert.match(config,
-    /URL_NOTIFICACOES = 'https:\/\/dserlvoczufaiiapixst\.supabase\.co\/functions\/v1\/liturgia-notificacoes'/);
+    /URL_NOTIFICACOES = 'https:\/\/central-avisos\.catequeseemcancao\.workers\.dev\/liturgia'/);
 });

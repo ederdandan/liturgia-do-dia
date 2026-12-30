@@ -60,6 +60,8 @@ export function renderNotificacoes(estado, mensagem = '') {
       ${aviso ? `<p class="aviso-notif">${aviso}</p>` : ''}
       ${mensagem ? `<p class="aviso-notif" role="status">${escaparHtml(mensagem)}</p>` : ''}
 
+      ${prefs.ativado && !bloqueado ? '<p id="notif-status" class="text-xs text-suave" role="status">Conferindo a inscrição deste aparelho…</p>' : ''}
+
       ${chave('ativado', 'Ativar notificações',
         'Avisos diários do santo, da reflexão e das leituras, nos horários abaixo.',
         prefs.ativado, bloqueado)}

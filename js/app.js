@@ -21,7 +21,7 @@ import { renderListaOracoes, renderTerco, renderMissa, textoOracaoParaOuvir } fr
 import { registrar, iniciarEstatisticas } from './analyticsService.js';
 import {
   estadoNotificacoes, ativarNotificacoes, desativarNotificacoes,
-  atualizarPrefs, testarNotificacao, iniciarNotificacoes,
+  atualizarPrefs, testarNotificacao, iniciarNotificacoes, verificarInscricao,
 } from './notificacoesService.js';
 import { renderNotificacoes } from './views/notificacoes.js';
 import { hojeISO, ehDataISO, somarDias, formatarExtenso, formatarCurto } from './utils/date.js';
@@ -362,7 +362,23 @@ function iniciarFolhaNotificacoes() {
   let mensagem = '';
   const folha = iniciarFolha('notificacoes', () => renderNotificacoes(estadoNotificacoes(), mensagem));
   const corpo = el('notificacoes-conteudo');
-  const mostrar = (texto = '') => { mensagem = texto; folha.atualizar(); };
+  const conferirStatus = () => {
+    const alvo = corpo.querySelector('#notif-status');
+    if (!alvo) return;
+    verificarInscricao().then(({ inscrito, motivo }) => {
+      const atual = corpo.querySelector('#notif-status');
+      if (!atual) return;
+      atual.textContent = inscrito
+        ? '✓ Inscrito neste aparelho: os avisos chegam nos horários abaixo.'
+        : motivo === 'sem-permissao'
+          ? '⚠ Permissão de notificação não concedida neste aparelho.'
+          : motivo === 'sem-rede'
+            ? 'Não consegui conferir a inscrição agora (sem rede?).'
+            : '⚠ Este aparelho não está inscrito no servidor. Desative e ative de novo.';
+    }).catch(() => {});
+  };
+  const mostrar = (texto = '') => { mensagem = texto; folha.atualizar(); conferirStatus(); };
+  conferirStatus();
 
   corpo.addEventListener('change', async (e) => {
     const campo = e.target;
